@@ -1,0 +1,10 @@
+dist
+coverage
+playwright-report
+test-results
+node_modules
+stats.html
+package-lock.json
+
+# Verbatim copy of the backend contract
+docs/backend/
