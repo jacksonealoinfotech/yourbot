@@ -1,6 +1,5 @@
 export {
   type AuthStatus,
-  hasRequiredPermissions,
   hasRequiredRole,
   useAuthStatus,
   useAuthStore,

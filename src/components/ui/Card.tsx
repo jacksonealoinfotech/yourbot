@@ -10,7 +10,7 @@ export function Card({ className, padded = true, styles, ...props }: CardProps) 
   const resolvedStyles: AntCardProps['styles'] =
     typeof styles === 'function'
       ? (info) => {
-          const base = styles(info);
+          const base = styles(info) ?? {};
           return {
             ...base,
             body: {

@@ -1,29 +1,33 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Alert } from 'antd';
 import { Lock, Mail, User } from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
+import { ApiErrorAlert } from '@/components/feedback/ApiErrorAlert';
 import { FormInput } from '@/components/forms';
 import { Button } from '@/components/ui/Button';
 import { appConfig } from '@/config/app.config';
+import { API_ERROR_CODES } from '@/constants/api.constants';
 import { ROUTES } from '@/constants/route.constants';
 import { useRegisterMutation } from '@/features/auth/hooks/useAuth';
 import { type RegisterFormValues, registerSchema } from '@/features/auth/schemas/auth.schemas';
-import { getSafeErrorMessage } from '@/utils/error.utils';
+import { normalizeApiError } from '@/utils/error.utils';
+import { applyApiFieldErrors } from '@/utils/form-errors.utils';
+
+const SERVER_FIELDS = ['full_name', 'email', 'password'] as const;
 
 export function RegisterPage() {
-  const navigate = useNavigate();
   const registerMutation = useRegisterMutation();
 
   const {
     control,
     handleSubmit,
+    setError,
     formState: { isSubmitting },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
-      fullName: '',
+      full_name: '',
       email: '',
       password: '',
       confirmPassword: '',
@@ -37,7 +41,7 @@ export function RegisterPage() {
           Registration disabled
         </h1>
         <p className="text-sm text-[var(--color-text-secondary)]">
-          New workspace registrations are managed by your organization administrator.
+          New accounts cannot be created right now.
         </p>
         <Link to={ROUTES.LOGIN} className="inline-block">
           <Button variant="primary">Back to sign in</Button>
@@ -49,19 +53,23 @@ export function RegisterPage() {
   const onSubmit = async (values: RegisterFormValues) => {
     try {
       await registerMutation.mutateAsync({
-        fullName: values.fullName,
+        full_name: values.full_name,
         email: values.email,
         password: values.password,
       });
-      void navigate(ROUTES.DASHBOARD, { replace: true });
-    } catch {
-      // Handled via registerMutation.error
+      // On success PublicOnlyRoute moves the new user into the app.
+    } catch (error: unknown) {
+      if (normalizeApiError(error).code === API_ERROR_CODES.RESOURCE_CONFLICT) {
+        setError('email', { type: 'server', message: normalizeApiError(error).message });
+        return;
+      }
+      applyApiFieldErrors(error, setError, SERVER_FIELDS);
     }
   };
 
-  const errorMessage = registerMutation.isError
-    ? getSafeErrorMessage(registerMutation.error)
-    : null;
+  const showAlert =
+    registerMutation.isError &&
+    normalizeApiError(registerMutation.error).code !== API_ERROR_CODES.RESOURCE_CONFLICT;
 
   return (
     <div>
@@ -70,16 +78,16 @@ export function RegisterPage() {
           Create an account
         </h1>
         <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
-          Start building on the enterprise starter foundation.
+          Add your website and get an AI chatbot that answers from its content.
         </p>
       </div>
 
-      {errorMessage ? <Alert type="error" showIcon title={errorMessage} className="mb-5" /> : null}
+      {showAlert ? <ApiErrorAlert error={registerMutation.error} /> : null}
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         <FormInput
           control={control}
-          name="fullName"
+          name="full_name"
           label="Full name"
           placeholder="Alex Morgan"
           autoComplete="name"
@@ -91,7 +99,7 @@ export function RegisterPage() {
           control={control}
           name="email"
           type="email"
-          label="Work email"
+          label="Email address"
           placeholder="name@company.com"
           autoComplete="email"
           required
@@ -103,9 +111,9 @@ export function RegisterPage() {
           name="password"
           type="password"
           label="Password"
-          placeholder="Minimum 8 characters"
+          placeholder="8 to 128 characters"
           autoComplete="new-password"
-          hint="Include uppercase, lowercase, and at least one number."
+          hint="Use 8 to 128 characters."
           required
           prefix={<Lock className="h-4 w-4 text-[var(--color-text-muted)]" aria-hidden="true" />}
         />
@@ -122,7 +130,7 @@ export function RegisterPage() {
         />
 
         <Button
-          type="primary"
+          variant="primary"
           htmlType="submit"
           size="large"
           block

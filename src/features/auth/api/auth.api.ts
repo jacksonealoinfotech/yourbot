@@ -1,135 +1,68 @@
-import { appConfig } from '@/config/app.config';
-import { API_ENDPOINTS, HTTP_STATUS } from '@/constants/api.constants';
-import { APP_STORAGE_KEYS, PERMISSIONS, USER_ROLES } from '@/constants/app.constants';
+import { API_ENDPOINTS } from '@/constants/api.constants';
 import { apiClient } from '@/lib/axios';
+import { tokenService } from '@/services/token.service';
 import type {
-  ApiResponse,
   AuthSession,
   AuthUser,
-  ForgotPasswordPayload,
-  LoginCredentials,
-  RegisterPayload,
-  ResetPasswordPayload,
+  LoginRequest,
+  MessageResponse,
+  PasswordChangeRequest,
+  RefreshTokenRequest,
+  RegisterRequest,
+  RegisterResponse,
+  TokenResponse,
 } from '@/types';
-import { createApiError } from '@/utils/error.utils';
-import { storage } from '@/utils/storage.utils';
-
-const MOCK_DEMO_USER: AuthUser = {
-  id: 'usr_demo_01',
-  email: 'admin@enterprise.dev',
-  fullName: 'Alex Morgan',
-  role: USER_ROLES.ADMIN,
-  permissions: [
-    PERMISSIONS.DASHBOARD_VIEW,
-    PERMISSIONS.PROJECTS_READ,
-    PERMISSIONS.PROJECTS_WRITE,
-    PERMISSIONS.PROJECTS_DELETE,
-    PERMISSIONS.SETTINGS_MANAGE,
-  ],
-};
-
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    window.setTimeout(resolve, ms);
-  });
-}
 
 export const authApi = {
-  async login(credentials: LoginCredentials): Promise<AuthSession> {
-    if (appConfig.api.isMockEnabled) {
-      await delay(450);
-      if (credentials.password === 'wrong-password') {
-        throw createApiError({
-          message: 'Invalid email or password.',
-          status: HTTP_STATUS.UNAUTHORIZED,
-          code: 'INVALID_CREDENTIALS',
-        });
-      }
-      storage.set(APP_STORAGE_KEYS.AUTH_SESSION_FLAG, true);
-      return {
-        user: {
-          ...MOCK_DEMO_USER,
-          email: credentials.email,
-        },
-        tokens:
-          appConfig.auth.strategy === 'bearer'
-            ? {
-                accessToken: 'mock-in-memory-access-token',
-                expiresAt: Date.now() + 15 * 60 * 1000,
-              }
-            : undefined,
-      };
+  /** `POST /auth/login` returns tokens only; the profile comes from `GET /users/me`. */
+  async login(credentials: LoginRequest): Promise<AuthSession> {
+    const response = await apiClient.post<TokenResponse>(API_ENDPOINTS.AUTH.LOGIN, credentials);
+    const tokens = response.data;
+    tokenService.setTokens(tokens);
+    try {
+      const user = await authApi.getCurrentUser();
+      return { user, tokens };
+    } catch (error: unknown) {
+      tokenService.clearTokens();
+      throw error;
     }
-
-    const response = await apiClient.post<ApiResponse<AuthSession>>(
-      API_ENDPOINTS.AUTH.LOGIN,
-      credentials,
-    );
-    return response.data.data;
   },
 
-  async register(payload: RegisterPayload): Promise<AuthSession> {
-    if (appConfig.api.isMockEnabled) {
-      await delay(500);
-      storage.set(APP_STORAGE_KEYS.AUTH_SESSION_FLAG, true);
-      return {
-        user: {
-          ...MOCK_DEMO_USER,
-          id: `usr_${Date.now()}`,
-          fullName: payload.fullName,
-          email: payload.email,
-          role: USER_ROLES.MANAGER,
-        },
-      };
-    }
+  async register(payload: RegisterRequest): Promise<AuthSession> {
+    const response = await apiClient.post<RegisterResponse>(API_ENDPOINTS.AUTH.REGISTER, payload);
+    return { user: response.data.user, tokens: response.data.tokens };
+  },
 
-    const response = await apiClient.post<ApiResponse<AuthSession>>(
-      API_ENDPOINTS.AUTH.REGISTER,
+  async getCurrentUser(): Promise<AuthUser> {
+    const response = await apiClient.get<AuthUser>(API_ENDPOINTS.USERS.ME);
+    return response.data;
+  },
+
+  /** Revokes the current refresh token on the server. */
+  async logout(): Promise<void> {
+    const refreshToken = tokenService.getRefreshToken();
+    if (!refreshToken) {
+      return;
+    }
+    const payload: RefreshTokenRequest = { refresh_token: refreshToken };
+    await apiClient.post<MessageResponse>(API_ENDPOINTS.AUTH.LOGOUT, payload);
+  },
+
+  async changePassword(payload: PasswordChangeRequest): Promise<MessageResponse> {
+    const response = await apiClient.post<MessageResponse>(
+      API_ENDPOINTS.AUTH.CHANGE_PASSWORD,
       payload,
     );
-    return response.data.data;
+    return response.data;
   },
 
-  async getCurrentUser(): Promise<AuthUser | null> {
-    if (appConfig.api.isMockEnabled) {
-      await delay(150);
-      const hasSession = storage.get<boolean>(APP_STORAGE_KEYS.AUTH_SESSION_FLAG, false);
-      return hasSession ? MOCK_DEMO_USER : null;
-    }
-
-    try {
-      const response = await apiClient.get<ApiResponse<AuthUser>>(API_ENDPOINTS.AUTH.ME);
-      return response.data.data;
-    } catch {
-      return null;
-    }
-  },
-
-  async logout(): Promise<void> {
-    if (appConfig.api.isMockEnabled) {
-      await delay(150);
-      storage.remove(APP_STORAGE_KEYS.AUTH_SESSION_FLAG);
-      return;
-    }
-
-    await apiClient.post(API_ENDPOINTS.AUTH.LOGOUT);
-  },
-
-  async forgotPassword(payload: ForgotPasswordPayload): Promise<void> {
-    if (appConfig.api.isMockEnabled) {
-      await delay(400);
-      return;
-    }
-
-    await apiClient.post(API_ENDPOINTS.AUTH.FORGOT_PASSWORD, payload);
-  },
-
-  async resetPassword(payload: ResetPasswordPayload): Promise<void> {
-    if (appConfig.api.isMockEnabled) {
-      await delay(400);
-      return;
-    }
-
-    await apiClient.post(API_ENDPOINTS.AUTH.RESET_PASSWORD, payload);
+  /**
+   * Opens a fresh token pair for this tab. Needed after a password change, because the backend
+   * revokes every refresh token of the account, including the current one.
+   */
+  async reauthenticate(credentials: LoginRequest): Promise<TokenResponse> {
+    const response = await apiClient.post<TokenResponse>(API_ENDPOINTS.AUTH.LOGIN, credentials);
+    tokenService.setTokens(response.data);
+    return response.data;
   },
 };

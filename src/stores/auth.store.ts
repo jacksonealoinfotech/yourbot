@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import type { Permission, UserRole } from '@/constants/app.constants';
+import type { UserRole } from '@/constants/app.constants';
 import { tokenService } from '@/services/token.service';
 import type { AuthSession, AuthUser } from '@/types';
 
@@ -11,6 +11,7 @@ interface AuthState {
   status: AuthStatus;
   setInitializing: () => void;
   setSession: (session: AuthSession) => void;
+  setUser: (user: AuthUser) => void;
   clearSession: () => void;
 }
 
@@ -28,6 +29,10 @@ export const useAuthStore = create<AuthState>((set) => ({
       user: session.user,
       status: 'authenticated',
     });
+  },
+
+  setUser: (user) => {
+    set({ user });
   },
 
   clearSession: () => {
@@ -52,17 +57,4 @@ export function hasRequiredRole(user: AuthUser | null, allowedRoles?: UserRole[]
     return false;
   }
   return allowedRoles.includes(user.role);
-}
-
-export function hasRequiredPermissions(
-  user: AuthUser | null,
-  requiredPermissions?: Permission[],
-): boolean {
-  if (!requiredPermissions || requiredPermissions.length === 0) {
-    return true;
-  }
-  if (!user) {
-    return false;
-  }
-  return requiredPermissions.every((permission) => user.permissions.includes(permission));
 }

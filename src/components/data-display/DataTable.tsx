@@ -85,12 +85,12 @@ export function DataTable<TRecord extends object>({
         />
       )}
 
-      {pagination && pagination.totalItems > 0 && onPageChange ? (
+      {pagination && pagination.total_items > 0 && onPageChange ? (
         <div className="border-t border-[var(--color-border)] px-4">
           <Pagination
             current={pagination.page}
-            pageSize={pagination.pageSize}
-            total={pagination.totalItems}
+            pageSize={pagination.page_size}
+            total={pagination.total_items}
             onChange={onPageChange}
           />
         </div>

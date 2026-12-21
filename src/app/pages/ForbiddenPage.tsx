@@ -2,7 +2,7 @@ import { ShieldAlert } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { Button } from '@/components/ui/Button';
-import { ROUTES } from '@/constants/route.constants';
+import { DEFAULT_AUTHENTICATED_ROUTE } from '@/constants/route.constants';
 
 export function ForbiddenPage() {
   return (
@@ -17,11 +17,11 @@ export function ForbiddenPage() {
         Access denied
       </h1>
       <p className="mt-2 text-sm text-[var(--color-text-secondary)]">
-        You do not have the required role or permissions to view this resource.
+        Your account does not have access to this page.
       </p>
       <div className="mt-6">
-        <Link to={ROUTES.DASHBOARD}>
-          <Button variant="primary">Return to dashboard</Button>
+        <Link to={DEFAULT_AUTHENTICATED_ROUTE}>
+          <Button variant="primary">Go to the app</Button>
         </Link>
       </div>
     </div>

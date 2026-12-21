@@ -1,31 +1,21 @@
 import { expect, test } from '@playwright/test';
 
-test.describe('Enterprise Starter E2E Flow', () => {
-  test('supports login, dashboard navigation, filtering, theme toggle, and 404', async ({
-    page,
-  }) => {
-    await page.goto('/');
-    await expect(page.getByRole('heading', { name: /enterprise react starter/i })).toBeVisible();
+/**
+ * Smoke checks that need no backend. The full happy path (sign up -> add website -> progress ->
+ * API key -> playground) runs against a real backend and is added with those features.
+ */
+test.describe('App shell', () => {
+  test('sends signed-out visitors to sign in and keeps the requested route', async ({ page }) => {
+    await page.goto('/account');
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole('heading', { name: /sign in/i })).toBeVisible();
 
-    await page.getByRole('link', { name: /sign in to demo/i }).click();
-    await expect(page).toHaveURL(/\/login/);
+    await page.getByRole('link', { name: /create account/i }).click();
+    await expect(page).toHaveURL(/\/register$/);
+    await expect(page.getByRole('heading', { name: /create an account/i })).toBeVisible();
+  });
 
-    await page.getByRole('button', { name: /fill demo/i }).click();
-    await page.getByRole('button', { name: /sign in/i }).click();
-
-    await expect(page).toHaveURL(/\/dashboard/);
-    await expect(page.getByRole('heading', { name: /welcome back/i })).toBeVisible();
-
-    await page
-      .getByRole('link', { name: /projects/i })
-      .first()
-      .click();
-    await expect(page).toHaveURL(/\/dashboard\/projects/);
-
-    const searchBox = page.getByLabel('Search projects');
-    await searchBox.fill('Identity');
-    await expect(page.getByText('Identity & SSO Gateway')).toBeVisible();
-
+  test('shows the not-found page for unknown routes', async ({ page }) => {
     await page.goto('/non-existent-route');
     await expect(page.getByRole('heading', { name: /page not found/i })).toBeVisible();
   });

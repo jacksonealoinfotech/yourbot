@@ -16,9 +16,9 @@ import { Button } from '@/components/ui/Button';
 import { Avatar, Drawer, Dropdown, Tooltip } from '@/components/ui/OverlayAndDisplay';
 import { appConfig } from '@/config/app.config';
 import { DASHBOARD_NAV_ITEMS, type NavItem } from '@/config/navigation.config';
-import { ROUTES } from '@/constants/route.constants';
+import { DEFAULT_AUTHENTICATED_ROUTE, ROUTES } from '@/constants/route.constants';
 import { cn } from '@/lib/utils';
-import { hasRequiredPermissions, hasRequiredRole, useAuthUser } from '@/stores/auth.store';
+import { hasRequiredRole, useAuthUser } from '@/stores/auth.store';
 import { useMobileNavOpen, useSidebarCollapsed, useUiStore } from '@/stores/ui.store';
 import type { AuthUser } from '@/types';
 
@@ -40,9 +40,7 @@ function SidebarContent({
   user: AuthUser | null;
   onNavigate?: () => void;
 }) {
-  const visibleItems = items.filter(
-    (item) => hasRequiredRole(user, item.roles) && hasRequiredPermissions(user, item.permissions),
-  );
+  const visibleItems = items.filter((item) => hasRequiredRole(user, item.roles));
 
   return (
     <div className="flex h-full flex-col">
@@ -66,7 +64,7 @@ function SidebarContent({
             <NavLink
               key={item.key}
               to={item.path}
-              end={item.path === ROUTES.DASHBOARD}
+              end={item.end ?? false}
               onClick={onNavigate}
               className={({ isActive }) =>
                 cn(
@@ -114,7 +112,7 @@ export function DashboardLayout({
   const setMobileNavOpen = useUiStore((state) => state.setMobileNavOpen);
 
   const initials =
-    user?.fullName
+    user?.full_name
       .split(' ')
       .map((part) => part[0])
       .join('')
@@ -127,7 +125,7 @@ export function DashboardLayout({
       label: (
         <div className="px-1 py-0.5">
           <p className="text-sm font-medium text-[var(--color-text-primary)]">
-            {user?.fullName ?? 'Guest'}
+            {user?.full_name ?? 'Guest'}
           </p>
           <p className="text-xs text-[var(--color-text-muted)]">{user?.email ?? ''}</p>
         </div>
@@ -136,11 +134,11 @@ export function DashboardLayout({
     },
     { type: 'divider' },
     {
-      key: 'settings',
+      key: 'account',
       icon: <Settings className="h-4 w-4" aria-hidden="true" />,
-      label: 'Workspace Settings',
+      label: 'Account settings',
       onClick: () => {
-        void navigate(ROUTES.SETTINGS);
+        void navigate(ROUTES.ACCOUNT);
       },
     },
     {
@@ -220,7 +218,7 @@ export function DashboardLayout({
               onClick={toggleSidebar}
             />
             <Link
-              to={ROUTES.DASHBOARD}
+              to={DEFAULT_AUTHENTICATED_ROUTE}
               className="text-sm font-medium text-[var(--color-text-secondary)] no-underline hover:text-[var(--color-text-primary)] lg:hidden"
             >
               {appConfig.name}
@@ -242,7 +240,6 @@ export function DashboardLayout({
               >
                 <Avatar
                   size={32}
-                  src={user?.avatarUrl}
                   icon={!user ? <UserIcon className="h-4 w-4" /> : undefined}
                   className="bg-[var(--color-primary)] text-xs font-semibold text-white"
                 >
@@ -250,10 +247,10 @@ export function DashboardLayout({
                 </Avatar>
                 <div className="hidden text-left sm:block">
                   <p className="text-xs font-semibold leading-tight text-[var(--color-text-primary)]">
-                    {user?.fullName ?? 'Guest User'}
+                    {user?.full_name ?? 'Guest User'}
                   </p>
-                  <p className="text-[11px] capitalize leading-tight text-[var(--color-text-muted)]">
-                    {user?.role ?? 'member'}
+                  <p className="max-w-[12rem] truncate text-[11px] leading-tight text-[var(--color-text-muted)]">
+                    {user?.email ?? ''}
                   </p>
                 </div>
                 <ChevronDown

@@ -6,15 +6,13 @@ const booleanStringSchema = z
   .transform((val) => val === 'true');
 
 const envSchema = z.object({
-  VITE_APP_NAME: z.string().min(1).default('React Enterprise Starter'),
+  VITE_APP_NAME: z.string().min(1).default('Website AI Chatbot'),
   VITE_APP_VERSION: z.string().min(1).default('1.0.0'),
   VITE_APP_ENV: z.enum(['development', 'staging', 'production', 'test']).default('development'),
   VITE_API_BASE_URL: z
     .url('VITE_API_BASE_URL must be a valid URL')
     .default('http://localhost:8000/api/v1'),
   VITE_API_TIMEOUT_MS: z.coerce.number().int().positive().max(120000).default(15000),
-  VITE_AUTH_STRATEGY: z.enum(['cookie', 'bearer']).default('cookie'),
-  VITE_ENABLE_MOCK_API: booleanStringSchema,
   VITE_ENABLE_REGISTRATION: z
     .enum(['true', 'false'])
     .optional()
@@ -32,8 +30,6 @@ function parseEnv(): AppEnv {
     VITE_APP_ENV: env.VITE_APP_ENV || undefined,
     VITE_API_BASE_URL: env.VITE_API_BASE_URL || undefined,
     VITE_API_TIMEOUT_MS: env.VITE_API_TIMEOUT_MS || undefined,
-    VITE_AUTH_STRATEGY: env.VITE_AUTH_STRATEGY || undefined,
-    VITE_ENABLE_MOCK_API: env.VITE_ENABLE_MOCK_API || undefined,
     VITE_ENABLE_REGISTRATION: env.VITE_ENABLE_REGISTRATION || undefined,
     VITE_ENABLE_DEVTOOLS: env.VITE_ENABLE_DEVTOOLS || undefined,
   };

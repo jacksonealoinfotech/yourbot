@@ -3,13 +3,13 @@ import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { queryDefaultOptions } from '@/config/query.config';
 import { HTTP_STATUS } from '@/constants/api.constants';
 import { notify } from '@/services/notification.service';
-import { getSafeErrorMessage, isApiError } from '@/utils/error.utils';
+import { getErrorRequestIdLabel, getSafeErrorMessage, isApiError } from '@/utils/error.utils';
 
 function handleGlobalQueryError(error: unknown, suppressUnauthorizedToast = false): void {
   if (suppressUnauthorizedToast && isApiError(error) && error.status === HTTP_STATUS.UNAUTHORIZED) {
     return;
   }
-  notify.error(getSafeErrorMessage(error));
+  notify.error(getSafeErrorMessage(error), getErrorRequestIdLabel(error));
 }
 
 export function createQueryClient(): QueryClient {

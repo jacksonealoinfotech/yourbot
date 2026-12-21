@@ -1,20 +1,23 @@
 export type {
   ApiError,
-  ApiResponse,
+  ApiErrorEnvelope,
   FieldErrorMap,
+  MessageResponse,
   PaginatedResponse,
   PaginationMeta,
   PaginationParams,
-  SortOrder,
+  ValidationErrorDetail,
 } from './api.types';
 export type {
   AuthSession,
   AuthUser,
-  ForgotPasswordPayload,
-  LoginCredentials,
-  RegisterPayload,
-  ResetPasswordPayload,
-  TokenPair,
+  LoginRequest,
+  PasswordChangeRequest,
+  RefreshTokenRequest,
+  RegisterRequest,
+  RegisterResponse,
+  TokenResponse,
+  UserUpdate,
 } from './auth.types';
 export type {
   BreadcrumbItem,

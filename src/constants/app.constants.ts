@@ -1,29 +1,20 @@
 export const APP_STORAGE_KEYS = {
-  THEME: 'enterprise_starter_theme',
-  SIDEBAR_COLLAPSED: 'enterprise_starter_sidebar_collapsed',
-  AUTH_SESSION_FLAG: 'enterprise_starter_has_session',
+  THEME: 'chatbot_user_theme',
+  SIDEBAR_COLLAPSED: 'chatbot_user_sidebar_collapsed',
 } as const;
 
+/** Backend pagination: `page` starts at 1, `page_size` is 1-100 (default 20). */
 export const PAGINATION_DEFAULTS = {
   PAGE: 1,
-  PAGE_SIZE: 10,
-  PAGE_SIZE_OPTIONS: [10, 20, 50] as const,
+  PAGE_SIZE: 20,
+  PAGE_SIZE_OPTIONS: [10, 20, 50, 100] as const,
 } as const;
 
+/** Values match the backend `UserRole` enum exactly. */
 export const USER_ROLES = {
-  ADMIN: 'admin',
-  MANAGER: 'manager',
   USER: 'user',
+  ADMIN: 'admin',
+  SUPERUSER: 'superuser',
 } as const;
 
 export type UserRole = (typeof USER_ROLES)[keyof typeof USER_ROLES];
-
-export const PERMISSIONS = {
-  DASHBOARD_VIEW: 'dashboard:view',
-  PROJECTS_READ: 'projects:read',
-  PROJECTS_WRITE: 'projects:write',
-  PROJECTS_DELETE: 'projects:delete',
-  SETTINGS_MANAGE: 'settings:manage',
-} as const;
-
-export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];

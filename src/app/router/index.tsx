@@ -4,23 +4,17 @@ import { createBrowserRouter, Navigate, type RouteObject, RouterProvider } from 
 import { ProtectedRoute } from '@/app/router/ProtectedRoute';
 import { PublicOnlyRoute } from '@/app/router/PublicOnlyRoute';
 import {
-  LazyDashboardOverviewPage,
+  LazyAccountPage,
   LazyForbiddenPage,
-  LazyForgotPasswordPage,
-  LazyHomePage,
   LazyLoginPage,
   LazyNotFoundPage,
-  LazyProjectsPage,
   LazyRegisterPage,
-  LazyResetPasswordPage,
-  LazySettingsPage,
 } from '@/app/router/routes';
 import { ErrorBoundary } from '@/components/feedback/ErrorBoundary';
 import { LoadingSpinner } from '@/components/feedback/LoadingSpinner';
-import { PERMISSIONS } from '@/constants/app.constants';
-import { ROUTES } from '@/constants/route.constants';
+import { DEFAULT_AUTHENTICATED_ROUTE, ROUTES } from '@/constants/route.constants';
 import { useLogout } from '@/features/auth/hooks/useAuth';
-import { AuthLayout, DashboardLayout, MainLayout, MinimalLayout } from '@/layouts';
+import { AuthLayout, DashboardLayout, MinimalLayout } from '@/layouts';
 
 function withRouteBoundary(element: React.ReactNode) {
   return (
@@ -39,15 +33,6 @@ function DashboardShell() {
 
 const appRoutes: RouteObject[] = [
   {
-    element: <MainLayout />,
-    children: [
-      {
-        path: ROUTES.HOME,
-        element: withRouteBoundary(<LazyHomePage />),
-      },
-    ],
-  },
-  {
     element: <PublicOnlyRoute />,
     children: [
       {
@@ -61,14 +46,6 @@ const appRoutes: RouteObject[] = [
             path: ROUTES.REGISTER,
             element: withRouteBoundary(<LazyRegisterPage />),
           },
-          {
-            path: ROUTES.FORGOT_PASSWORD,
-            element: withRouteBoundary(<LazyForgotPasswordPage />),
-          },
-          {
-            path: ROUTES.RESET_PASSWORD,
-            element: withRouteBoundary(<LazyResetPasswordPage />),
-          },
         ],
       },
     ],
@@ -77,27 +54,15 @@ const appRoutes: RouteObject[] = [
     element: <ProtectedRoute />,
     children: [
       {
+        path: ROUTES.HOME,
+        element: <Navigate to={DEFAULT_AUTHENTICATED_ROUTE} replace />,
+      },
+      {
         element: <DashboardShell />,
         children: [
           {
-            path: ROUTES.DASHBOARD,
-            element: withRouteBoundary(<LazyDashboardOverviewPage />),
-          },
-          {
-            path: ROUTES.PROJECTS,
-            element: (
-              <ProtectedRoute requiredPermissions={[PERMISSIONS.PROJECTS_READ]}>
-                {withRouteBoundary(<LazyProjectsPage />)}
-              </ProtectedRoute>
-            ),
-          },
-          {
-            path: ROUTES.SETTINGS,
-            element: (
-              <ProtectedRoute requiredPermissions={[PERMISSIONS.SETTINGS_MANAGE]}>
-                {withRouteBoundary(<LazySettingsPage />)}
-              </ProtectedRoute>
-            ),
+            path: ROUTES.ACCOUNT,
+            element: withRouteBoundary(<LazyAccountPage />),
           },
         ],
       },

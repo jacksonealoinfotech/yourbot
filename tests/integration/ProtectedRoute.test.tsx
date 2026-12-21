@@ -1,15 +1,17 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { ProtectedRoute } from '@/app/router/ProtectedRoute';
-import { PERMISSIONS, USER_ROLES } from '@/constants/app.constants';
+import { PublicOnlyRoute } from '@/app/router/PublicOnlyRoute';
+import { USER_ROLES } from '@/constants/app.constants';
 import { ROUTES } from '@/constants/route.constants';
 import { useAuthStore } from '@/stores/auth.store';
 
+import { mockTokens, mockUser } from '../mocks/handlers';
 import { renderWithProviders } from '../utils/render';
 
-describe('ProtectedRoute behavior', () => {
+describe('route guards', () => {
   beforeEach(() => {
     useAuthStore.getState().clearSession();
   });
@@ -17,13 +19,15 @@ describe('ProtectedRoute behavior', () => {
   function renderRoutes(initialRoute: string) {
     return renderWithProviders(
       <Routes>
-        <Route path={ROUTES.LOGIN} element={<div>Login Screen</div>} />
+        <Route element={<PublicOnlyRoute />}>
+          <Route path={ROUTES.LOGIN} element={<div>Login Screen</div>} />
+        </Route>
         <Route path={ROUTES.FORBIDDEN} element={<div>Forbidden Screen</div>} />
         <Route
-          path={ROUTES.DASHBOARD}
+          path="/websites/:id"
           element={
-            <ProtectedRoute requiredPermissions={[PERMISSIONS.DASHBOARD_VIEW]}>
-              <div>Protected Dashboard</div>
+            <ProtectedRoute>
+              <div>Protected Website</div>
             </ProtectedRoute>
           }
         />
@@ -40,38 +44,33 @@ describe('ProtectedRoute behavior', () => {
     );
   }
 
-  it('redirects unauthenticated users to login', () => {
-    renderRoutes(ROUTES.DASHBOARD);
+  it('sends signed-out users to login', () => {
+    renderRoutes('/websites/42');
     expect(screen.getByText('Login Screen')).toBeInTheDocument();
   });
 
-  it('redirects authenticated users lacking required role to 403', () => {
-    useAuthStore.getState().setSession({
-      user: {
-        id: 'usr_1',
-        email: 'member@enterprise.dev',
-        fullName: 'Standard Member',
-        role: USER_ROLES.USER,
-        permissions: [PERMISSIONS.DASHBOARD_VIEW],
-      },
+  it('returns users to the route they asked for once signed in', async () => {
+    renderRoutes('/websites/42?tab=pages');
+    expect(screen.getByText('Login Screen')).toBeInTheDocument();
+
+    act(() => {
+      useAuthStore.getState().setSession({ user: mockUser(), tokens: mockTokens() });
     });
+
+    expect(await screen.findByText('Protected Website')).toBeInTheDocument();
+  });
+
+  it('sends users without the required role to 403', () => {
+    useAuthStore.getState().setSession({ user: mockUser(), tokens: mockTokens() });
 
     renderRoutes('/admin-only');
     expect(screen.getByText('Forbidden Screen')).toBeInTheDocument();
   });
 
-  it('renders protected content for authorized users', () => {
-    useAuthStore.getState().setSession({
-      user: {
-        id: 'usr_2',
-        email: 'admin@enterprise.dev',
-        fullName: 'Admin User',
-        role: USER_ROLES.ADMIN,
-        permissions: [PERMISSIONS.DASHBOARD_VIEW],
-      },
-    });
+  it('renders protected content for signed-in users', () => {
+    useAuthStore.getState().setSession({ user: mockUser(), tokens: mockTokens() });
 
-    renderRoutes(ROUTES.DASHBOARD);
-    expect(screen.getByText('Protected Dashboard')).toBeInTheDocument();
+    renderRoutes('/websites/42');
+    expect(screen.getByText('Protected Website')).toBeInTheDocument();
   });
 });

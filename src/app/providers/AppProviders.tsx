@@ -5,7 +5,6 @@ import { Toaster } from 'sonner';
 import { QueryProvider } from '@/app/providers/QueryProvider';
 import { ThemeProvider } from '@/app/providers/ThemeProvider';
 import { ErrorBoundary } from '@/components/feedback/ErrorBoundary';
-import { authApi } from '@/features/auth/api/auth.api';
 import { registerSessionExpiredHandler } from '@/lib/axios';
 import { queryClient } from '@/lib/query-client';
 import { notify } from '@/services/notification.service';
@@ -16,46 +15,29 @@ export interface AppProvidersProps {
   children: ReactNode;
 }
 
+/**
+ * Tokens live in memory only, so a fresh page load never has a session to restore: the user starts
+ * signed out. Also wires session expiry (a rejected refresh token) to a clean sign-out.
+ */
 function AuthSessionInitializer({ children }: { children: ReactNode }) {
-  const setInitializing = useAuthStore((state) => state.setInitializing);
-  const setSession = useAuthStore((state) => state.setSession);
   const clearSession = useAuthStore((state) => state.clearSession);
 
   useEffect(() => {
     const unregister = registerSessionExpiredHandler(() => {
+      const wasAuthenticated = useAuthStore.getState().status === 'authenticated';
       clearSession();
       queryClient.clear();
-      notify.error('Your session has expired. Please sign in again.');
+      if (wasAuthenticated) {
+        notify.error('Your session has expired. Please sign in again.');
+      }
     });
 
-    let active = true;
-
-    async function initialize() {
-      setInitializing();
-      try {
-        const user = await authApi.getCurrentUser();
-        if (!active) {
-          return;
-        }
-        if (user) {
-          setSession({ user });
-        } else {
-          clearSession();
-        }
-      } catch {
-        if (active) {
-          clearSession();
-        }
-      }
+    if (useAuthStore.getState().status === 'idle') {
+      clearSession();
     }
 
-    void initialize();
-
-    return () => {
-      active = false;
-      unregister();
-    };
-  }, [clearSession, setInitializing, setSession]);
+    return unregister;
+  }, [clearSession]);
 
   return <>{children}</>;
 }

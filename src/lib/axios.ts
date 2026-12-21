@@ -6,10 +6,10 @@ import {
 } from 'axios';
 
 import { appConfig } from '@/config/app.config';
-import { API_ENDPOINTS, HTTP_STATUS } from '@/constants/api.constants';
+import { API_ENDPOINTS, API_HEADERS, HTTP_STATUS } from '@/constants/api.constants';
 import { tokenService } from '@/services/token.service';
-import type { ApiResponse, TokenPair } from '@/types';
-import { normalizeApiError } from '@/utils/error.utils';
+import type { RefreshTokenRequest, TokenResponse } from '@/types';
+import { createApiError, normalizeApiError } from '@/utils/error.utils';
 
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   hasRetried?: boolean;
@@ -28,83 +28,118 @@ export function registerSessionExpiredHandler(callback: SessionExpiredCallback):
   };
 }
 
-interface RefreshQueueItem {
-  resolve: (token: string | null) => void;
-  reject: (error: unknown) => void;
-}
-
-let isRefreshing = false;
-let failedRequestQueue: RefreshQueueItem[] = [];
-
-function processRefreshQueue(error: unknown, token: string | null = null): void {
-  for (const item of failedRequestQueue) {
-    if (error) {
-      item.reject(error);
-    } else {
-      item.resolve(token);
-    }
-  }
-  failedRequestQueue = [];
-}
+const baseRequestConfig = {
+  baseURL: appConfig.api.baseUrl,
+  timeout: appConfig.api.timeoutMs,
+  headers: {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+  },
+};
 
 /**
  * Isolated refresh client without interceptors to prevent infinite 401 loops.
  */
-const refreshClient = createAxiosInstance({
-  baseURL: appConfig.api.baseUrl,
-  timeout: appConfig.api.timeoutMs,
-  withCredentials: appConfig.auth.strategy === 'cookie',
-  headers: {
-    'Content-Type': 'application/json',
-    Accept: 'application/json',
-  },
-});
+const refreshClient = createAxiosInstance(baseRequestConfig);
 
-async function refreshAuthToken(): Promise<string | null> {
-  const response = await refreshClient.post<ApiResponse<TokenPair | undefined>>(
-    API_ENDPOINTS.AUTH.REFRESH,
-  );
-  const tokens = response.data.data;
-  if (tokens?.accessToken) {
-    tokenService.setTokens(tokens);
-    return tokens.accessToken;
-  }
-  return null;
-}
+/** Endpoints that never carry a bearer token. */
+const PUBLIC_AUTH_ENDPOINTS: readonly string[] = [
+  API_ENDPOINTS.AUTH.LOGIN,
+  API_ENDPOINTS.AUTH.REGISTER,
+  API_ENDPOINTS.AUTH.REFRESH,
+  API_ENDPOINTS.AUTH.LOGOUT,
+];
 
-function isAuthEndpoint(url?: string): boolean {
+/**
+ * Endpoints whose 401 is a business answer, not an expired session (for example a wrong
+ * current password), so they must not trigger a refresh-and-retry.
+ */
+const NO_REFRESH_RETRY_ENDPOINTS: readonly string[] = [
+  ...PUBLIC_AUTH_ENDPOINTS,
+  API_ENDPOINTS.AUTH.CHANGE_PASSWORD,
+];
+
+function matchesEndpoint(url: string | undefined, endpoints: readonly string[]): boolean {
   if (!url) {
     return false;
   }
-  return (
-    url.includes(API_ENDPOINTS.AUTH.LOGIN) ||
-    url.includes(API_ENDPOINTS.AUTH.REFRESH) ||
-    url.includes(API_ENDPOINTS.AUTH.REGISTER)
-  );
+  return endpoints.some((endpoint) => url.includes(endpoint));
 }
 
-export const apiClient: AxiosInstance = createAxiosInstance({
-  baseURL: appConfig.api.baseUrl,
-  timeout: appConfig.api.timeoutMs,
-  withCredentials: appConfig.auth.strategy === 'cookie',
-  headers: {
-    'Content-Type': 'application/json',
-    Accept: 'application/json',
-  },
-});
+function expireSession(): void {
+  tokenService.clearTokens();
+  onSessionExpiredCallback?.();
+}
 
-apiClient.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
-    const token = tokenService.getAccessToken();
+async function performRefresh(): Promise<string> {
+  const refreshToken = tokenService.getRefreshToken();
+  if (!refreshToken) {
+    throw createApiError({
+      message: 'Your session has expired. Please sign in again.',
+      status: HTTP_STATUS.UNAUTHORIZED,
+      code: 'SESSION_EXPIRED',
+    });
+  }
+
+  try {
+    const payload: RefreshTokenRequest = { refresh_token: refreshToken };
+    const response = await refreshClient.post<TokenResponse>(API_ENDPOINTS.AUTH.REFRESH, payload);
+    // Refresh tokens rotate: always keep the newest pair.
+    tokenService.setTokens(response.data);
+    return response.data.access_token;
+  } catch (error: unknown) {
+    const apiError = normalizeApiError(error);
+    // A rejected refresh token ends the session. Network failures keep it, so a retry can recover.
+    if (!apiError.isNetworkError && apiError.status < HTTP_STATUS.INTERNAL_SERVER_ERROR) {
+      expireSession();
+    }
+    throw apiError;
+  }
+}
+
+let inFlightRefresh: Promise<string> | null = null;
+
+/**
+ * Single-flight refresh: concurrent callers share one `/auth/refresh` request, because presenting
+ * an already-rotated refresh token revokes the whole session family.
+ */
+export function refreshAccessToken(): Promise<string> {
+  inFlightRefresh ??= performRefresh().finally(() => {
+    inFlightRefresh = null;
+  });
+  return inFlightRefresh;
+}
+
+/**
+ * A usable access token, refreshed first when it is missing or about to expire.
+ * Resolves to `null` when there is no session. Shared by axios, the SSE client and the socket.
+ */
+export async function getValidAccessToken(): Promise<string | null> {
+  if (!tokenService.hasSession()) {
+    return tokenService.getAccessToken();
+  }
+  if (tokenService.needsRefresh()) {
+    return refreshAccessToken();
+  }
+  return tokenService.getAccessToken();
+}
+
+/** Header that makes a create request safe to repeat (double clicks, retries). */
+export function idempotencyHeaders(): Record<string, string> {
+  return { [API_HEADERS.IDEMPOTENCY_KEY]: crypto.randomUUID() };
+}
+
+export const apiClient: AxiosInstance = createAxiosInstance(baseRequestConfig);
+
+apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+  if (!matchesEndpoint(config.url, PUBLIC_AUTH_ENDPOINTS)) {
+    const token = await getValidAccessToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
-    return config;
-  },
-  (error: unknown) => {
-    throw normalizeApiError(error);
-  },
-);
+  }
+  return config;
+});
 
 apiClient.interceptors.response.use(
   (response) => response,
@@ -116,39 +151,23 @@ apiClient.interceptors.response.use(
       status === HTTP_STATUS.UNAUTHORIZED &&
       originalRequest &&
       !originalRequest.hasRetried &&
-      !isAuthEndpoint(originalRequest.url)
+      !matchesEndpoint(originalRequest.url, NO_REFRESH_RETRY_ENDPOINTS) &&
+      tokenService.hasSession()
     ) {
-      if (isRefreshing) {
-        try {
-          const newToken = await new Promise<string | null>((resolve, reject) => {
-            failedRequestQueue.push({ resolve, reject });
-          });
-          if (newToken) {
-            originalRequest.headers.Authorization = `Bearer ${newToken}`;
-          }
-          return await apiClient(originalRequest);
-        } catch (queueError: unknown) {
-          throw normalizeApiError(queueError);
-        }
-      }
-
       originalRequest.hasRetried = true;
-      isRefreshing = true;
 
       try {
-        const newToken = await refreshAuthToken();
-        processRefreshQueue(null, newToken);
-        if (newToken) {
-          originalRequest.headers.Authorization = `Bearer ${newToken}`;
-        }
+        // If another request already rotated the token, retry with it instead of refreshing again.
+        const currentToken = tokenService.getAccessToken();
+        const sentAuthorization: unknown = originalRequest.headers.Authorization;
+        const token =
+          currentToken && sentAuthorization !== `Bearer ${currentToken}`
+            ? currentToken
+            : await refreshAccessToken();
+        originalRequest.headers.Authorization = `Bearer ${token}`;
         return await apiClient(originalRequest);
-      } catch (refreshError) {
-        processRefreshQueue(refreshError, null);
-        tokenService.clearTokens();
-        onSessionExpiredCallback?.();
-        throw normalizeApiError(refreshError);
-      } finally {
-        isRefreshing = false;
+      } catch (retryError: unknown) {
+        throw normalizeApiError(retryError);
       }
     }
 

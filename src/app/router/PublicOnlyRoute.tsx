@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react';
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 
 import { LoadingSpinner } from '@/components/feedback/LoadingSpinner';
-import { ROUTES } from '@/constants/route.constants';
 import { useAuthStatus, useIsAuthenticated } from '@/stores/auth.store';
+import { resolveReturnPath } from '@/utils/navigation.utils';
 
 export interface PublicOnlyRouteProps {
   children?: ReactNode;
 }
 
 export function PublicOnlyRoute({ children }: PublicOnlyRouteProps) {
+  const location = useLocation();
   const status = useAuthStatus();
   const isAuthenticated = useIsAuthenticated();
 
@@ -18,7 +19,8 @@ export function PublicOnlyRoute({ children }: PublicOnlyRouteProps) {
   }
 
   if (isAuthenticated) {
-    return <Navigate to={ROUTES.DASHBOARD} replace />;
+    // Signing in on /login lands here first: continue to the page the user originally asked for.
+    return <Navigate to={resolveReturnPath(location.state)} replace />;
   }
 
   return children ? <>{children}</> : <Outlet />;

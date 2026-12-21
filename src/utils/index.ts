@@ -1,4 +1,18 @@
-export { formatDate, formatDateTime, formatRelativeTime } from './date.utils';
-export { createApiError, getSafeErrorMessage, isApiError, normalizeApiError } from './error.utils';
+export {
+  formatDate,
+  formatDateTime,
+  formatDay,
+  formatRelativeTime,
+  formatTime,
+} from './date.utils';
+export {
+  createApiError,
+  createApiErrorFromResponse,
+  getErrorRequestIdLabel,
+  getSafeErrorMessage,
+  isApiError,
+  normalizeApiError,
+} from './error.utils';
+export { applyApiFieldErrors } from './form-errors.utils';
 export { isSafeExternalUrl, sanitizeHtml } from './sanitize.utils';
 export { storage } from './storage.utils';

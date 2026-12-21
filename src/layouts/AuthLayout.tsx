@@ -35,7 +35,7 @@ export function AuthLayout() {
 
         <div className="mt-6 flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
           <ShieldCheck className="h-4 w-4 text-[var(--color-success)]" aria-hidden="true" />
-          <span>Protected by enterprise session security &amp; strict validation</span>
+          <span>Your session is kept in memory only and ends when you close the tab</span>
         </div>
       </main>
 
