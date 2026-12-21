@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect } from 'react';
 
 import { appConfig } from '@/config/app.config';
+import { registerApiKeyRealtimeHandlers } from '@/features/api-keys/realtime/api-keys.realtime';
 import { registerWebsiteRealtimeHandlers } from '@/features/websites/realtime/websites.realtime';
 import { endSession, getValidAccessToken, refreshAccessToken } from '@/lib/axios';
 import { queryClient } from '@/lib/query-client';
@@ -49,6 +50,7 @@ export function RealtimeProvider({ children, createSocket }: RealtimeProviderPro
 
     const unregisterHandlers = [
       registerWebsiteRealtimeHandlers(queryClient),
+      registerApiKeyRealtimeHandlers(queryClient),
       realtimeEvents.on('account.updated', ({ data }) => {
         if (!data.is_active) {
           endSession('account_disabled');

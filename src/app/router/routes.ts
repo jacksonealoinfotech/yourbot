@@ -63,3 +63,7 @@ export const LazyWebsiteSettingsTab = lazy(() =>
     default: m.WebsiteSettingsTab,
   })),
 );
+
+export const LazyApiKeysTab = lazy(() =>
+  import('@/features/api-keys/pages/ApiKeysTab').then((m) => ({ default: m.ApiKeysTab })),
+);

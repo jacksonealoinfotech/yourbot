@@ -2,6 +2,7 @@
  * User realtime socket protocol (`docs/backend/realtime.md`). Payloads reuse the REST shapes.
  * Each feature adds the events it consumes to `RealtimeEventMap`.
  */
+import type { ApiKey } from '@/features/api-keys/types/api-key.types';
 import type { IndexingJob, Website } from '@/features/websites/types/website.types';
 
 /** Every domain event arrives in this envelope. */
@@ -21,6 +22,10 @@ export interface RealtimeEventMap {
   /** Coalesced: at most once per second per job, always the latest state. */
   'job.updated': { website_id: string; job: IndexingJob };
   'job.finished': { website_id: string; job: IndexingJob };
+  /** Key events never contain the secret. */
+  'api_key.created': { website_id: string; key: ApiKey };
+  'api_key.updated': { website_id: string; key: ApiKey };
+  'api_key.revoked': { website_id: string; key: ApiKey };
   'account.updated': { user_id: string; is_active: boolean };
 }
 

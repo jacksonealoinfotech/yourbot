@@ -40,5 +40,6 @@ export const WEBSITE_TAB_ITEMS: WebsiteTabItem[] = [
   { key: WEBSITE_TABS.INDEXING, label: 'Indexing' },
   { key: WEBSITE_TABS.PAGES, label: 'Pages' },
   { key: WEBSITE_TABS.CONTACTS, label: 'Contacts' },
+  { key: WEBSITE_TABS.API_KEYS, label: 'API keys & embed' },
   { key: WEBSITE_TABS.SETTINGS, label: 'Settings' },
 ];

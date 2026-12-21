@@ -20,6 +20,13 @@ export const API_ENDPOINTS = {
       `/websites/${encodeURIComponent(websiteId)}/pages/${encodeURIComponent(pageId)}`,
     CONTACTS: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/contacts`,
   },
+  API_KEYS: {
+    LIST: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/api-keys`,
+    BY_ID: (websiteId: string, keyId: string) =>
+      `/websites/${encodeURIComponent(websiteId)}/api-keys/${encodeURIComponent(keyId)}`,
+    ROTATE: (websiteId: string, keyId: string) =>
+      `/websites/${encodeURIComponent(websiteId)}/api-keys/${encodeURIComponent(keyId)}/rotate`,
+  },
 } as const;
 
 export const API_HEADERS = {
