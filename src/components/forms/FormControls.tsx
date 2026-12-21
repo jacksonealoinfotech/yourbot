@@ -1,3 +1,4 @@
+import { InputNumber, Select as AntSelect } from 'antd';
 import type { Control, FieldPath, FieldValues } from 'react-hook-form';
 
 import { FormField } from '@/components/forms/FormField';
@@ -205,6 +206,130 @@ export function FormCheckbox<
         >
           <span className="text-sm text-[var(--color-text-secondary)]">{children}</span>
         </Checkbox>
+      )}
+    </FormField>
+  );
+}
+
+export interface FormNumberInputProps<
+  TFieldValues extends FieldValues,
+  TName extends FieldPath<TFieldValues>,
+> extends BaseFormControlProps<TFieldValues, TName> {
+  placeholder?: string;
+  min?: number;
+  max?: number;
+  /** Text after the number, e.g. a unit. */
+  suffix?: string;
+}
+
+/** Whole-number input whose empty state is `null`. */
+export function FormNumberInput<
+  TFieldValues extends FieldValues,
+  TName extends FieldPath<TFieldValues>,
+>({
+  control,
+  name,
+  label,
+  hint,
+  required,
+  className,
+  disabled,
+  placeholder,
+  min,
+  max,
+  suffix,
+}: FormNumberInputProps<TFieldValues, TName>) {
+  return (
+    <FormField
+      control={control}
+      name={name}
+      label={label}
+      hint={hint}
+      required={required}
+      className={className}
+    >
+      {({ field, fieldId, hasError, describedBy }) => (
+        <InputNumber<number>
+          id={fieldId}
+          value={typeof field.value === 'number' ? field.value : null}
+          onChange={(value) => {
+            field.onChange(typeof value === 'number' ? value : null);
+          }}
+          onBlur={field.onBlur}
+          name={field.name}
+          placeholder={placeholder}
+          min={min}
+          max={max}
+          precision={0}
+          suffix={suffix}
+          disabled={disabled}
+          status={hasError ? 'error' : undefined}
+          aria-invalid={hasError}
+          aria-describedby={describedBy}
+          size="large"
+          className="w-full"
+        />
+      )}
+    </FormField>
+  );
+}
+
+export interface FormTagsInputProps<
+  TFieldValues extends FieldValues,
+  TName extends FieldPath<TFieldValues>,
+> extends BaseFormControlProps<TFieldValues, TName> {
+  placeholder?: string;
+  /** Characters that also end an entry, besides Enter. */
+  tokenSeparators?: string[];
+  maxCount?: number;
+}
+
+/** Free-text list (a `string[]` field): type an entry and press Enter. */
+export function FormTagsInput<
+  TFieldValues extends FieldValues,
+  TName extends FieldPath<TFieldValues>,
+>({
+  control,
+  name,
+  label,
+  hint,
+  required,
+  className,
+  disabled,
+  placeholder,
+  tokenSeparators,
+  maxCount,
+}: FormTagsInputProps<TFieldValues, TName>) {
+  return (
+    <FormField
+      control={control}
+      name={name}
+      label={label}
+      hint={hint}
+      required={required}
+      className={className}
+    >
+      {({ field, fieldId, hasError, describedBy }) => (
+        <AntSelect<string[]>
+          id={fieldId}
+          mode="tags"
+          value={Array.isArray(field.value) ? field.value : []}
+          onChange={(value) => {
+            field.onChange(value.map((entry) => entry.trim()).filter((entry) => entry.length > 0));
+          }}
+          onBlur={field.onBlur}
+          open={false}
+          suffix={null}
+          placeholder={placeholder}
+          tokenSeparators={tokenSeparators}
+          maxCount={maxCount}
+          disabled={disabled}
+          status={hasError ? 'error' : undefined}
+          aria-invalid={hasError}
+          aria-describedby={describedBy}
+          size="large"
+          className="w-full"
+        />
       )}
     </FormField>
   );

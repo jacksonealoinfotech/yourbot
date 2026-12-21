@@ -9,6 +9,27 @@ import {
 
 import { cn } from '@/lib/utils';
 
+/**
+ * The message to show for a field. List fields (tags) carry their errors per entry, so the
+ * first nested message is used when the field itself has none.
+ */
+function firstErrorMessage(error: unknown): string | undefined {
+  if (typeof error !== 'object' || error === null) {
+    return undefined;
+  }
+  const { message } = error as { message?: unknown };
+  if (typeof message === 'string' && message.length > 0) {
+    return message;
+  }
+  for (const value of Object.values(error)) {
+    const nested = firstErrorMessage(value);
+    if (nested) {
+      return nested;
+    }
+  }
+  return undefined;
+}
+
 export interface FormFieldRenderArgs<
   TFieldValues extends FieldValues,
   TName extends FieldPath<TFieldValues>,
@@ -51,7 +72,7 @@ export function FormField<TFieldValues extends FieldValues, TName extends FieldP
       control={control}
       name={name}
       render={({ field, fieldState }) => {
-        const errorMessage = fieldState.error?.message;
+        const errorMessage = firstErrorMessage(fieldState.error);
         const hasError = Boolean(errorMessage);
         const describedBy = hasError ? errorId : hint ? hintId : undefined;
 

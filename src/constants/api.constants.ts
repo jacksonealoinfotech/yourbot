@@ -9,6 +9,17 @@ export const API_ENDPOINTS = {
   USERS: {
     ME: '/users/me',
   },
+  WEBSITES: {
+    LIST: '/websites',
+    BY_ID: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}`,
+    REFRESH: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/refresh`,
+    STATUS: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/status`,
+    JOBS: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/jobs`,
+    PAGES: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/pages`,
+    PAGE: (websiteId: string, pageId: string) =>
+      `/websites/${encodeURIComponent(websiteId)}/pages/${encodeURIComponent(pageId)}`,
+    CONTACTS: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/contacts`,
+  },
 } as const;
 
 export const API_HEADERS = {
@@ -39,6 +50,7 @@ export const API_ERROR_CODES = {
   UNSAFE_URL: 'UNSAFE_URL',
   QUOTA_EXCEEDED: 'QUOTA_EXCEEDED',
   RESOURCE_CONFLICT: 'RESOURCE_CONFLICT',
+  RESOURCE_NOT_FOUND: 'RESOURCE_NOT_FOUND',
   WEBSITE_NOT_READY: 'WEBSITE_NOT_READY',
   RATE_LIMIT_EXCEEDED: 'RATE_LIMIT_EXCEEDED',
 } as const;

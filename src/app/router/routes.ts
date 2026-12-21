@@ -19,3 +19,47 @@ export const LazyForbiddenPage = lazy(() =>
 export const LazyNotFoundPage = lazy(() =>
   import('@/app/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
 );
+
+export const LazyWebsitesPage = lazy(() =>
+  import('@/features/websites/pages/WebsitesPage').then((m) => ({ default: m.WebsitesPage })),
+);
+
+export const LazyAddWebsitePage = lazy(() =>
+  import('@/features/websites/pages/AddWebsitePage').then((m) => ({ default: m.AddWebsitePage })),
+);
+
+export const LazyWebsiteDetailPage = lazy(() =>
+  import('@/features/websites/pages/WebsiteDetailPage').then((m) => ({
+    default: m.WebsiteDetailPage,
+  })),
+);
+
+export const LazyWebsiteOverviewTab = lazy(() =>
+  import('@/features/websites/pages/tabs/WebsiteOverviewTab').then((m) => ({
+    default: m.WebsiteOverviewTab,
+  })),
+);
+
+export const LazyWebsiteIndexingTab = lazy(() =>
+  import('@/features/websites/pages/tabs/WebsiteIndexingTab').then((m) => ({
+    default: m.WebsiteIndexingTab,
+  })),
+);
+
+export const LazyWebsitePagesTab = lazy(() =>
+  import('@/features/websites/pages/tabs/WebsitePagesTab').then((m) => ({
+    default: m.WebsitePagesTab,
+  })),
+);
+
+export const LazyWebsiteContactsTab = lazy(() =>
+  import('@/features/websites/pages/tabs/WebsiteContactsTab').then((m) => ({
+    default: m.WebsiteContactsTab,
+  })),
+);
+
+export const LazyWebsiteSettingsTab = lazy(() =>
+  import('@/features/websites/pages/tabs/WebsiteSettingsTab').then((m) => ({
+    default: m.WebsiteSettingsTab,
+  })),
+);

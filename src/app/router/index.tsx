@@ -5,14 +5,22 @@ import { ProtectedRoute } from '@/app/router/ProtectedRoute';
 import { PublicOnlyRoute } from '@/app/router/PublicOnlyRoute';
 import {
   LazyAccountPage,
+  LazyAddWebsitePage,
   LazyForbiddenPage,
   LazyLoginPage,
   LazyNotFoundPage,
   LazyRegisterPage,
+  LazyWebsiteContactsTab,
+  LazyWebsiteDetailPage,
+  LazyWebsiteIndexingTab,
+  LazyWebsiteOverviewTab,
+  LazyWebsitePagesTab,
+  LazyWebsiteSettingsTab,
+  LazyWebsitesPage,
 } from '@/app/router/routes';
 import { ErrorBoundary } from '@/components/feedback/ErrorBoundary';
 import { LoadingSpinner } from '@/components/feedback/LoadingSpinner';
-import { DEFAULT_AUTHENTICATED_ROUTE, ROUTES } from '@/constants/route.constants';
+import { DEFAULT_AUTHENTICATED_ROUTE, ROUTES, WEBSITE_TABS } from '@/constants/route.constants';
 import { useLogout } from '@/features/auth/hooks/useAuth';
 import { AuthLayout, DashboardLayout, MinimalLayout } from '@/layouts';
 
@@ -22,6 +30,15 @@ function withRouteBoundary(element: React.ReactNode) {
       <Suspense fallback={<LoadingSpinner fullScreen label="Loading view..." />}>
         {element}
       </Suspense>
+    </ErrorBoundary>
+  );
+}
+
+/** Tabs load inside the detail page, so their fallback is inline rather than full screen. */
+function withTabBoundary(element: React.ReactNode) {
+  return (
+    <ErrorBoundary>
+      <Suspense fallback={<LoadingSpinner label="Loading..." />}>{element}</Suspense>
     </ErrorBoundary>
   );
 }
@@ -60,6 +77,39 @@ const appRoutes: RouteObject[] = [
       {
         element: <DashboardShell />,
         children: [
+          {
+            path: ROUTES.WEBSITES,
+            element: withRouteBoundary(<LazyWebsitesPage />),
+          },
+          {
+            path: ROUTES.WEBSITE_NEW,
+            element: withRouteBoundary(<LazyAddWebsitePage />),
+          },
+          {
+            path: ROUTES.WEBSITE_DETAIL,
+            element: withRouteBoundary(<LazyWebsiteDetailPage />),
+            children: [
+              { index: true, element: <Navigate to={WEBSITE_TABS.OVERVIEW} replace /> },
+              {
+                path: WEBSITE_TABS.OVERVIEW,
+                element: withTabBoundary(<LazyWebsiteOverviewTab />),
+              },
+              {
+                path: WEBSITE_TABS.INDEXING,
+                element: withTabBoundary(<LazyWebsiteIndexingTab />),
+              },
+              { path: WEBSITE_TABS.PAGES, element: withTabBoundary(<LazyWebsitePagesTab />) },
+              {
+                path: WEBSITE_TABS.CONTACTS,
+                element: withTabBoundary(<LazyWebsiteContactsTab />),
+              },
+              {
+                path: WEBSITE_TABS.SETTINGS,
+                element: withTabBoundary(<LazyWebsiteSettingsTab />),
+              },
+              { path: '*', element: <Navigate to={WEBSITE_TABS.OVERVIEW} replace /> },
+            ],
+          },
           {
             path: ROUTES.ACCOUNT,
             element: withRouteBoundary(<LazyAccountPage />),
