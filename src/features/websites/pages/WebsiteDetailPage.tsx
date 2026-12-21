@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Alert, Tabs } from 'antd';
 import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 
@@ -17,8 +18,11 @@ import {
   useWebsiteQuery,
   useWebsiteStatusQuery,
 } from '@/features/websites/hooks/useWebsites';
+import { deleteWebsiteMutationKey } from '@/features/websites/hooks/websiteCache';
 import type { WebsiteDetailContext } from '@/features/websites/pages/websiteDetailContext';
 import { isJobActive } from '@/features/websites/utils/website.utils';
+import { useRealtimeEvent } from '@/hooks/useRealtimeEvent';
+import { notify } from '@/services/notification.service';
 import { getSafeErrorMessage, isApiError } from '@/utils/error.utils';
 
 const TAB_KEYS: ReadonlySet<string> = new Set(WEBSITE_TAB_ITEMS.map((item) => item.key));
@@ -33,11 +37,24 @@ function activeTabFromPath(pathname: string): WebsiteTab {
 export function WebsiteDetailPage() {
   const { websiteId = '' } = useParams<{ websiteId: string }>();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const location = useLocation();
   const websiteQuery = useWebsiteQuery(websiteId);
   const statusQuery = useWebsiteStatusQuery(websiteId);
   const latestJob = statusQuery.data?.latest_job ?? null;
   useRefetchOnJobFinished(websiteId, latestJob);
+
+  // Deleted in another tab or session: leave, since the screen has nothing left to show.
+  useRealtimeEvent('website.deleted', ({ data }) => {
+    if (
+      data.website_id !== websiteId ||
+      queryClient.isMutating({ mutationKey: deleteWebsiteMutationKey(websiteId) }) > 0
+    ) {
+      return;
+    }
+    notify.info(`${websiteQuery.data?.name ?? 'This website'} was deleted`);
+    void navigate(ROUTES.WEBSITES, { replace: true });
+  });
 
   if (websiteQuery.isPending) {
     return <LoadingSpinner label="Loading website..." />;

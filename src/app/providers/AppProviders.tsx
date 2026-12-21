@@ -3,6 +3,7 @@ import { type ReactNode, useEffect } from 'react';
 import { Toaster } from 'sonner';
 
 import { QueryProvider } from '@/app/providers/QueryProvider';
+import { RealtimeProvider } from '@/app/providers/RealtimeProvider';
 import { ThemeProvider } from '@/app/providers/ThemeProvider';
 import { ErrorBoundary } from '@/components/feedback/ErrorBoundary';
 import { registerSessionExpiredHandler } from '@/lib/axios';
@@ -23,11 +24,19 @@ function AuthSessionInitializer({ children }: { children: ReactNode }) {
   const clearSession = useAuthStore((state) => state.clearSession);
 
   useEffect(() => {
-    const unregister = registerSessionExpiredHandler(() => {
+    const unregister = registerSessionExpiredHandler((reason) => {
       const wasAuthenticated = useAuthStore.getState().status === 'authenticated';
       clearSession();
       queryClient.clear();
-      if (wasAuthenticated) {
+      if (!wasAuthenticated) {
+        return;
+      }
+      if (reason === 'account_disabled') {
+        notify.error(
+          'Your account has been disabled',
+          'You have been signed out. Contact support if you think this is a mistake.',
+        );
+      } else {
         notify.error('Your session has expired. Please sign in again.');
       }
     });
@@ -55,7 +64,9 @@ export function AppProviders({ children }: AppProvidersProps) {
       <MotionConfig reducedMotion="user">
         <ThemeProvider>
           <QueryProvider>
-            <AuthSessionInitializer>{children}</AuthSessionInitializer>
+            <AuthSessionInitializer>
+              <RealtimeProvider>{children}</RealtimeProvider>
+            </AuthSessionInitializer>
             <ThemedToaster />
           </QueryProvider>
         </ThemeProvider>

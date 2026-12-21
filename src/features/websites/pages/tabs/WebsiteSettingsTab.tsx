@@ -31,7 +31,7 @@ export function WebsiteSettingsTab() {
   const { website } = useWebsiteDetailContext();
   const navigate = useNavigate();
   const updateMutation = useUpdateWebsiteMutation(website.id);
-  const deleteMutation = useDeleteWebsiteMutation();
+  const deleteMutation = useDeleteWebsiteMutation(website.id);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const {

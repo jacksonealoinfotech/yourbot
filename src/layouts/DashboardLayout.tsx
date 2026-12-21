@@ -11,6 +11,7 @@ import {
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 
 import { BrandMark } from '@/assets/icons/BrandMark';
+import { RealtimeStatusIndicator } from '@/components/common/RealtimeStatusIndicator';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { Button } from '@/components/ui/Button';
 import { Avatar, Drawer, Dropdown, Tooltip } from '@/components/ui/OverlayAndDisplay';
@@ -226,6 +227,7 @@ export function DashboardLayout({
           </div>
 
           <div className="flex items-center gap-2">
+            <RealtimeStatusIndicator />
             <ThemeToggle />
 
             <Dropdown

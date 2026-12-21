@@ -15,7 +15,10 @@ interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   hasRetried?: boolean;
 }
 
-type SessionExpiredCallback = () => void;
+/** Why the session ended without the user signing out. */
+export type SessionEndReason = 'expired' | 'account_disabled';
+
+type SessionExpiredCallback = (reason: SessionEndReason) => void;
 
 let onSessionExpiredCallback: SessionExpiredCallback | null = null;
 
@@ -66,9 +69,14 @@ function matchesEndpoint(url: string | undefined, endpoints: readonly string[]):
   return endpoints.some((endpoint) => url.includes(endpoint));
 }
 
-function expireSession(): void {
+/** Ends the session (tokens and app state) and lets the app tell the user why. */
+export function endSession(reason: SessionEndReason): void {
   tokenService.clearTokens();
-  onSessionExpiredCallback?.();
+  onSessionExpiredCallback?.(reason);
+}
+
+function expireSession(): void {
+  endSession('expired');
 }
 
 async function performRefresh(): Promise<string> {

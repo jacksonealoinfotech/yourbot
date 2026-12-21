@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { Navigate, Route, Routes } from 'react-router-dom';
@@ -13,6 +13,7 @@ import { WebsitePagesTab } from '@/features/websites/pages/tabs/WebsitePagesTab'
 import { WebsiteSettingsTab } from '@/features/websites/pages/tabs/WebsiteSettingsTab';
 import { WebsiteDetailPage } from '@/features/websites/pages/WebsiteDetailPage';
 import type { Website } from '@/features/websites/types/website.types';
+import { realtimeEvents } from '@/services/realtime/realtime.events';
 
 import { baseUrl, errorEnvelope } from '../mocks/handlers';
 import { server } from '../mocks/server';
@@ -206,5 +207,37 @@ describe('WebsiteDetailPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Websites list' })).toBeInTheDocument();
     expect(deleted).toBe(true);
+  });
+
+  it('leaves the detail screen when the website is deleted elsewhere', async () => {
+    renderDetail(websitePath(WEBSITE_ID));
+    await screen.findByRole('heading', { name: 'example.com', level: 1 });
+
+    act(() => {
+      realtimeEvents.emit({
+        type: 'website.deleted',
+        data: { website_id: WEBSITE_ID },
+        id: 'evt-1',
+        ts: '2026-12-21T10:00:00Z',
+      });
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Websites list' })).toBeInTheDocument();
+  });
+
+  it('ignores deletion events for other websites', async () => {
+    renderDetail(websitePath(WEBSITE_ID));
+    await screen.findByRole('heading', { name: 'example.com', level: 1 });
+
+    act(() => {
+      realtimeEvents.emit({
+        type: 'website.deleted',
+        data: { website_id: 'another-website' },
+        id: 'evt-2',
+        ts: '2026-12-21T10:00:00Z',
+      });
+    });
+
+    expect(screen.getByRole('heading', { name: 'example.com', level: 1 })).toBeInTheDocument();
   });
 });

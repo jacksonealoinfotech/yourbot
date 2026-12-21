@@ -3,34 +3,27 @@ import { useEffect, useRef } from 'react';
 
 import { HTTP_STATUS } from '@/constants/api.constants';
 import { websitesApi } from '@/features/websites/api/websites.api';
+import {
+  deleteWebsiteMutationKey,
+  upsertJobInHistory,
+  websiteKeys,
+  writeLatestJob,
+  writeWebsite,
+} from '@/features/websites/hooks/websiteCache';
 import type {
   IndexingJob,
   RefreshRequest,
   Website,
   WebsiteCreate,
-  WebsiteStatusResponse,
   WebsiteUpdate,
 } from '@/features/websites/types/website.types';
 import { isJobActive } from '@/features/websites/utils/website.utils';
 import { notify } from '@/services/notification.service';
+import { useIsRealtimeLive } from '@/stores/realtime.store';
 import type { PaginationParams } from '@/types';
 import { isApiError } from '@/utils/error.utils';
 
-export const websiteKeys = {
-  all: ['websites'] as const,
-  lists: () => [...websiteKeys.all, 'list'] as const,
-  list: (params: PaginationParams) => [...websiteKeys.lists(), params] as const,
-  details: () => [...websiteKeys.all, 'detail'] as const,
-  detail: (websiteId: string) => [...websiteKeys.details(), websiteId] as const,
-  status: (websiteId: string) => [...websiteKeys.detail(websiteId), 'status'] as const,
-  jobs: (websiteId: string) => [...websiteKeys.detail(websiteId), 'jobs'] as const,
-  pages: (websiteId: string) => [...websiteKeys.detail(websiteId), 'pages'] as const,
-  pageList: (websiteId: string, params: PaginationParams) =>
-    [...websiteKeys.pages(websiteId), 'list', params] as const,
-  page: (websiteId: string, pageId: string) =>
-    [...websiteKeys.pages(websiteId), 'detail', pageId] as const,
-  contacts: (websiteId: string) => [...websiteKeys.detail(websiteId), 'contacts'] as const,
-};
+export { websiteKeys } from '@/features/websites/hooks/websiteCache';
 
 /** A missing website is an expected outcome on the detail screen, not a toast. */
 const notFoundIsHandled = (error: unknown) =>
@@ -56,21 +49,26 @@ export function useWebsiteQuery(websiteId: string) {
 /** How often the status is polled while a job runs. */
 export const ACTIVE_JOB_POLL_MS = 5000;
 
+/** Progress arrives over the socket; polling is only the fallback while it is down. */
 export function useWebsiteStatusQuery(websiteId: string) {
+  const live = useIsRealtimeLive();
   return useQuery({
     queryKey: websiteKeys.status(websiteId),
     queryFn: () => websitesApi.status(websiteId),
-    refetchInterval: (query) =>
-      isJobActive(query.state.data?.latest_job) ? ACTIVE_JOB_POLL_MS : false,
+    refetchInterval: live
+      ? false
+      : (query) => (isJobActive(query.state.data?.latest_job) ? ACTIVE_JOB_POLL_MS : false),
   });
 }
 
 /**
- * When the latest job finishes, the website's counts, pages, contacts and job history change:
- * refetch them once, on the transition from running to finished.
+ * Polling fallback: when the latest job finishes, the website's counts, pages, contacts and job
+ * history change, so refetch them once on the transition. While the socket is live,
+ * `job.finished` does this instead.
  */
 export function useRefetchOnJobFinished(websiteId: string, latestJob: IndexingJob | null) {
   const queryClient = useQueryClient();
+  const live = useIsRealtimeLive();
   const previous = useRef<{ id: string; active: boolean } | null>(null);
   const jobId = latestJob?.id ?? null;
   const active = isJobActive(latestJob);
@@ -78,11 +76,11 @@ export function useRefetchOnJobFinished(websiteId: string, latestJob: IndexingJo
   useEffect(() => {
     const before = previous.current;
     previous.current = jobId ? { id: jobId, active } : null;
-    if (before?.active && before.id === jobId && !active) {
+    if (!live && before?.active && before.id === jobId && !active) {
       void queryClient.invalidateQueries({ queryKey: websiteKeys.detail(websiteId) });
       void queryClient.invalidateQueries({ queryKey: websiteKeys.lists() });
     }
-  }, [queryClient, websiteId, jobId, active]);
+  }, [queryClient, websiteId, jobId, active, live]);
 }
 
 export function useWebsiteJobsQuery(websiteId: string) {
@@ -115,29 +113,6 @@ export function useWebsiteContactsQuery(websiteId: string) {
   });
 }
 
-/** Writes a job into the status cache, so the progress bar shows it immediately. */
-function storeLatestJob(
-  queryClient: ReturnType<typeof useQueryClient>,
-  website: Pick<Website, 'id'> & Partial<Website>,
-  job: IndexingJob,
-) {
-  queryClient.setQueryData<WebsiteStatusResponse>(websiteKeys.status(website.id), (current) =>
-    current
-      ? { ...current, latest_job: job }
-      : website.status
-        ? {
-            website_id: website.id,
-            status: website.status,
-            page_count: website.page_count ?? 0,
-            chunk_count: website.chunk_count ?? 0,
-            last_indexed_at: website.last_indexed_at ?? null,
-            is_ready: website.status === 'ready' || website.status === 'partially_ready',
-            latest_job: job,
-          }
-        : current,
-  );
-}
-
 export function useCreateWebsiteMutation() {
   const queryClient = useQueryClient();
 
@@ -146,8 +121,8 @@ export function useCreateWebsiteMutation() {
       websitesApi.create(payload, idempotencyKey),
     meta: { suppressErrorToast: true },
     onSuccess: ({ website, job }) => {
-      queryClient.setQueryData(websiteKeys.detail(website.id), website);
-      storeLatestJob(queryClient, website, job);
+      writeWebsite(queryClient, website);
+      writeLatestJob(queryClient, website.id, job, website);
       void queryClient.invalidateQueries({ queryKey: websiteKeys.lists() });
       notify.success(`${website.name} added`, 'Indexing has started.');
     },
@@ -161,17 +136,17 @@ export function useUpdateWebsiteMutation(websiteId: string) {
     mutationFn: (payload: WebsiteUpdate) => websitesApi.update(websiteId, payload),
     meta: { suppressErrorToast: true },
     onSuccess: (website) => {
-      queryClient.setQueryData(websiteKeys.detail(website.id), website);
-      void queryClient.invalidateQueries({ queryKey: websiteKeys.lists() });
+      writeWebsite(queryClient, website);
       notify.success('Settings saved');
     },
   });
 }
 
-export function useDeleteWebsiteMutation() {
+export function useDeleteWebsiteMutation(websiteId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: deleteWebsiteMutationKey(websiteId),
     mutationFn: (website: Website) => websitesApi.remove(website.id),
     onSuccess: (_result, website) => {
       queryClient.removeQueries({ queryKey: websiteKeys.detail(website.id) });
@@ -189,7 +164,13 @@ export function useRefreshWebsiteMutation(websiteId: string) {
     // QUOTA_EXCEEDED (cooldown) is shown as a countdown on the button instead of a toast.
     meta: { suppressErrorToast: true },
     onSuccess: ({ job, started }) => {
-      storeLatestJob(queryClient, { id: websiteId }, job);
+      writeLatestJob(
+        queryClient,
+        websiteId,
+        job,
+        queryClient.getQueryData(websiteKeys.detail(websiteId)),
+      );
+      upsertJobInHistory(queryClient, websiteId, job);
       void queryClient.invalidateQueries({ queryKey: websiteKeys.status(websiteId) });
       void queryClient.invalidateQueries({ queryKey: websiteKeys.jobs(websiteId) });
       void queryClient.invalidateQueries({ queryKey: websiteKeys.detail(websiteId), exact: true });
