@@ -467,7 +467,7 @@
           "Users"
         ],
         "summary": "Create user (Admin only)",
-        "description": "Privileged endpoint for administrators to create users with explicit roles.",
+        "description": "Privileged endpoint for administrators to create users with explicit roles.\n\nOnly a superuser may create another superuser.",
         "operationId": "create_user_admin_api_v1_users__post",
         "security": [
           {
@@ -561,7 +561,7 @@
           "Users"
         ],
         "summary": "Update user attributes (Admin only)",
-        "description": "Update user role, status, or details. Restricted to administrators.",
+        "description": "Update user role, status, or details. Restricted to administrators.\n\nSuperuser accounts and the superuser role can only be changed by a superuser, nobody can\nchange their own role or status, and disabling an account ends its sessions immediately.",
         "operationId": "admin_update_user_api_v1_users__user_id__patch",
         "security": [
           {
