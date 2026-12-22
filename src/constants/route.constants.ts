@@ -23,6 +23,9 @@ export const WEBSITE_TABS = {
   CONTACTS: 'contacts',
   PLAYGROUND: 'playground',
   CONVERSATIONS: 'conversations',
+  ANALYTICS: 'analytics',
+  FAILURES: 'failures',
+  BLOCKS: 'blocked',
   API_KEYS: 'api-keys',
   SETTINGS: 'settings',
 } as const;

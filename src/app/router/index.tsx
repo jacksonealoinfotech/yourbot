@@ -6,8 +6,11 @@ import { PublicOnlyRoute } from '@/app/router/PublicOnlyRoute';
 import {
   LazyAccountPage,
   LazyAddWebsitePage,
+  LazyAnalyticsTab,
   LazyApiKeysTab,
+  LazyBlocksTab,
   LazyConversationsTab,
+  LazyFailuresTab,
   LazyForbiddenPage,
   LazyLoginPage,
   LazyNotFoundPage,
@@ -111,6 +114,9 @@ const appRoutes: RouteObject[] = [
                 path: WEBSITE_TABS.CONVERSATIONS,
                 element: withTabBoundary(<LazyConversationsTab />),
               },
+              { path: WEBSITE_TABS.ANALYTICS, element: withTabBoundary(<LazyAnalyticsTab />) },
+              { path: WEBSITE_TABS.FAILURES, element: withTabBoundary(<LazyFailuresTab />) },
+              { path: WEBSITE_TABS.BLOCKS, element: withTabBoundary(<LazyBlocksTab />) },
               { path: WEBSITE_TABS.API_KEYS, element: withTabBoundary(<LazyApiKeysTab />) },
               {
                 path: WEBSITE_TABS.SETTINGS,

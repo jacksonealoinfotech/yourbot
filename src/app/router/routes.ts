@@ -77,3 +77,15 @@ export const LazyConversationsTab = lazy(() =>
     default: m.ConversationsTab,
   })),
 );
+
+export const LazyAnalyticsTab = lazy(() =>
+  import('@/features/analytics/pages/AnalyticsTab').then((m) => ({ default: m.AnalyticsTab })),
+);
+
+export const LazyFailuresTab = lazy(() =>
+  import('@/features/failures/pages/FailuresTab').then((m) => ({ default: m.FailuresTab })),
+);
+
+export const LazyBlocksTab = lazy(() =>
+  import('@/features/blocks/pages/BlocksTab').then((m) => ({ default: m.BlocksTab })),
+);

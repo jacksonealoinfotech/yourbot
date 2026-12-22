@@ -30,6 +30,20 @@ export const API_ENDPOINTS = {
     MESSAGES: (websiteId: string, conversationId: string) =>
       `/websites/${encodeURIComponent(websiteId)}/conversations/${encodeURIComponent(conversationId)}/messages`,
   },
+  ANALYTICS: {
+    SUMMARY: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/analytics`,
+    VISITORS: (websiteId: string) =>
+      `/websites/${encodeURIComponent(websiteId)}/analytics/visitors`,
+  },
+  FAILURES: {
+    LIST: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/failures`,
+    SUMMARY: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/failures/summary`,
+  },
+  BLOCKS: {
+    LIST: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/blocks`,
+    BY_ID: (websiteId: string, blockId: string) =>
+      `/websites/${encodeURIComponent(websiteId)}/blocks/${encodeURIComponent(blockId)}`,
+  },
   API_KEYS: {
     LIST: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/api-keys`,
     BY_ID: (websiteId: string, keyId: string) =>

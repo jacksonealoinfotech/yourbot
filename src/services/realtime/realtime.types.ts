@@ -3,7 +3,9 @@
  * Each feature adds the events it consumes to `RealtimeEventMap`.
  */
 import type { ApiKey } from '@/features/api-keys/types/api-key.types';
-import type { Conversation } from '@/features/chat/types/chat.types';
+import type { Block } from '@/features/blocks/types/block.types';
+import type { Conversation, ConversationChannel } from '@/features/chat/types/chat.types';
+import type { FailureEvent } from '@/features/failures/types/failure.types';
 import type { IndexingJob, Website } from '@/features/websites/types/website.types';
 
 /** Every domain event arrives in this envelope. */
@@ -30,6 +32,12 @@ export interface RealtimeEventMap {
   'conversation.created': { website_id: string; conversation: Conversation };
   /** Coalesced per conversation: message count and last message time. */
   'conversation.updated': { website_id: string; conversation: Conversation };
+  /** Coalesced per website: new traffic was recorded. */
+  'analytics.changed': { website_id: string; channel: ConversationChannel };
+  /** The owner view of the failed call (no technical detail). */
+  'failure.recorded': { website_id: string | null; failure: FailureEvent };
+  'block.created': { website_id: string; block: Block };
+  'block.deleted': { website_id: string; block: Block };
   'account.updated': { user_id: string; is_active: boolean };
 }
 

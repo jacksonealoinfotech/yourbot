@@ -1,8 +1,11 @@
 import { type ReactNode, useEffect } from 'react';
 
 import { appConfig } from '@/config/app.config';
+import { registerAnalyticsRealtimeHandlers } from '@/features/analytics/realtime/analytics.realtime';
 import { registerApiKeyRealtimeHandlers } from '@/features/api-keys/realtime/api-keys.realtime';
+import { registerBlockRealtimeHandlers } from '@/features/blocks/realtime/blocks.realtime';
 import { registerConversationRealtimeHandlers } from '@/features/chat/realtime/conversations.realtime';
+import { registerFailureRealtimeHandlers } from '@/features/failures/realtime/failures.realtime';
 import { registerWebsiteRealtimeHandlers } from '@/features/websites/realtime/websites.realtime';
 import { endSession, getValidAccessToken, refreshAccessToken } from '@/lib/axios';
 import { queryClient } from '@/lib/query-client';
@@ -53,6 +56,9 @@ export function RealtimeProvider({ children, createSocket }: RealtimeProviderPro
       registerWebsiteRealtimeHandlers(queryClient),
       registerApiKeyRealtimeHandlers(queryClient),
       registerConversationRealtimeHandlers(queryClient),
+      registerAnalyticsRealtimeHandlers(queryClient),
+      registerFailureRealtimeHandlers(queryClient),
+      registerBlockRealtimeHandlers(queryClient),
       realtimeEvents.on('account.updated', ({ data }) => {
         if (!data.is_active) {
           endSession('account_disabled');
