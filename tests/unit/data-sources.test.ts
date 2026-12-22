@@ -138,4 +138,22 @@ describe('data source cache', () => {
     removeDataSource(queryClient, 'a');
     expect(queryClient.getQueryData<PaginatedResponse<DataSource>>(all)?.items).toEqual([]);
   });
+
+  it('keeps a list that is known to be out of date marked for refetch after a live row update', async () => {
+    const { queryClient, all } = setup();
+    await queryClient.invalidateQueries({ queryKey: dataSourceKeys.lists(), refetchType: 'none' });
+    writeDataSource(
+      queryClient,
+      mockDataSource({
+        id: 'a',
+        website_ids: ['site-1'],
+        name: 'Renamed',
+        updated_at: '2026-12-22T09:00:00Z',
+      }),
+    );
+    expect(queryClient.getQueryData<PaginatedResponse<DataSource>>(all)?.items[0]?.name).toBe(
+      'Renamed',
+    );
+    expect(queryClient.getQueryState(all)?.isInvalidated).toBe(true);
+  });
 });

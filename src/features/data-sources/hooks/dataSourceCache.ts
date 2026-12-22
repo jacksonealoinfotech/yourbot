@@ -20,6 +20,19 @@ export const dataSourceKeys = {
 
 type ListPage = PaginatedResponse<DataSource>;
 
+/**
+ * Edits cached data without making it look fresh. `setQueryData` clears "invalidated" and resets
+ * the age, so a live update to one row would otherwise stop a list that is known to be out of
+ * date (a source was added elsewhere) from refetching when it is opened again.
+ */
+function patchQuery(queryClient: QueryClient, key: readonly unknown[], data: unknown): void {
+  const state = queryClient.getQueryState(key);
+  queryClient.setQueryData(key, data, { updatedAt: state?.dataUpdatedAt });
+  if (state?.isInvalidated) {
+    void queryClient.invalidateQueries({ queryKey: key, exact: true, refetchType: 'none' });
+  }
+}
+
 function listParams(key: readonly unknown[]): DataSourceListParams {
   const params = key[2];
   return typeof params === 'object' && params !== null ? params : {};
@@ -61,9 +74,9 @@ export function writeDataSource(queryClient: QueryClient, source: DataSource): v
     return;
   }
 
-  queryClient.setQueryData<DataSource>(dataSourceKeys.detail(source.id), (existing) =>
-    existing ? source : existing,
-  );
+  if (queryClient.getQueryData(dataSourceKeys.detail(source.id))) {
+    patchQuery(queryClient, dataSourceKeys.detail(source.id), source);
+  }
 
   for (const [key, page] of queryClient.getQueriesData<ListPage>({
     queryKey: dataSourceKeys.lists(),
@@ -74,7 +87,7 @@ export function writeDataSource(queryClient: QueryClient, source: DataSource): v
     const contains = page.items.some((item) => item.id === source.id);
     const belongs = belongsTo(listParams(key), source);
     if (contains && belongs) {
-      queryClient.setQueryData<ListPage>(key, {
+      patchQuery(queryClient, key, {
         ...page,
         items: page.items.map((item) => (item.id === source.id ? source : item)),
       });
