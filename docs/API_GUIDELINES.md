@@ -22,13 +22,12 @@ All HTTP traffic passes through the centralized `apiClient` instance:
 
 When connecting this frontend to a real backend, ensure the server enforces:
 
-1. **HttpOnly Cookies (`VITE_AUTH_STRATEGY=cookie`, recommended):**
-   - Set access/refresh tokens in `HttpOnly; Secure; SameSite=Lax` (or `Strict`) cookies so XSS cannot read tokens.
-   - Never store sensitive JWTs or refresh tokens in `localStorage`.
+1. **Bearer tokens kept in memory:**
+   - The chatbot backend returns an access token (15 minutes) and a rotating refresh token in the response body. Both stay in memory (`src/services/token.service.ts`), never in `localStorage`, `sessionStorage` or cookies, so a page reload signs the user out.
+   - Refresh tokens rotate on every `/auth/refresh`, and reusing an old one revokes the whole session family. `src/lib/axios.ts` therefore runs exactly one refresh at a time; every 401 waits for it.
 2. **CORS Configuration:**
-   - Restrict `Access-Control-Allow-Origin` to explicit trusted origins (never `*` when `withCredentials: true`).
-   - Enable `Access-Control-Allow-Credentials: true`.
-3. **CSRF Protection:**
-   - When using cookie-based authentication, enforce CSRF protection (e.g., double-submit CSRF token header or `SameSite=Lax/Strict` + `Origin`/`Referer` verification on state-changing requests).
+   - The backend's `ALLOWED_CORS_ORIGINS` must list this app's origin explicitly. It is also checked during the realtime WebSocket handshake.
+3. **CSRF:**
+   - Requests carry `Authorization: Bearer …` rather than cookies, so cross-site requests cannot borrow the session.
 4. **Content Security Policy (CSP):**
    - Serve strict CSP headers from your CDN/edge server (`default-src 'self'`, disallow inline scripts).

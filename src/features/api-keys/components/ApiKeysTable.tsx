@@ -103,6 +103,8 @@ export function ApiKeysTable({
       title: <span className="sr-only">Actions</span>,
       key: 'actions',
       align: 'right',
+      // Pinned, so the actions stay in view when the table scrolls sideways.
+      fixed: 'right',
       render: (_value, key) => {
         const state = apiKeyState(key);
         if (state === 'revoked') {

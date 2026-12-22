@@ -64,6 +64,8 @@ export function BlocksTab() {
       title: <span className="sr-only">Actions</span>,
       key: 'actions',
       align: 'right',
+      // Pinned, so the action stays in view when the table scrolls sideways.
+      fixed: 'right',
       render: (_value, block) => (
         <Button
           variant="outline"

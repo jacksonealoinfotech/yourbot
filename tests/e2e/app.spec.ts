@@ -1,9 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-/**
- * Smoke checks that need no backend. The full happy path (sign up -> add website -> progress ->
- * API key -> playground) runs against a real backend and is added with those features.
- */
+/** Smoke checks that need no backend. The real-backend happy path is in happy-path.spec.ts. */
 test.describe('App shell', () => {
   test('sends signed-out visitors to sign in and keeps the requested route', async ({ page }) => {
     await page.goto('/account');

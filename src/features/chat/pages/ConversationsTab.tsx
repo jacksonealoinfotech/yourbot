@@ -124,6 +124,8 @@ export function ConversationsTab() {
       title: <span className="sr-only">Actions</span>,
       key: 'actions',
       align: 'right',
+      // Pinned, so the action stays in view when the table scrolls sideways.
+      fixed: 'right',
       render: (_value, conversation) => (
         <Button
           variant="ghost"

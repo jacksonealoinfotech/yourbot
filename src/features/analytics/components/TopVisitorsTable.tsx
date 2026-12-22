@@ -127,6 +127,8 @@ export function TopVisitorsTable({ websiteId, days }: TopVisitorsTableProps) {
       title: <span className="sr-only">Actions</span>,
       key: 'actions',
       align: 'right',
+      // Pinned, so the action stays in view when the table scrolls sideways.
+      fixed: 'right',
       render: (_value, visitor) => {
         const label = visitor.visitor_id ?? visitor.ip_addresses[0] ?? visitor.visitor_key;
         if (visitor.is_blocked) {
