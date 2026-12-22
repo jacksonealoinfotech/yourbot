@@ -23,3 +23,30 @@ export function isSafeExternalUrl(rawUrl: string): boolean {
     return false;
   }
 }
+
+/** Schemes a chatbot action may open: web links, phone calls and emails. Nothing else. */
+const ALLOWED_ACTION_PROTOCOLS = new Set(['https:', 'http:', 'tel:', 'mailto:']);
+
+/**
+ * Scheme guard for chatbot action URLs (bot output is untrusted). Returns the normalised URL when
+ * its scheme is `https:`, `http:`, `tel:` or `mailto:`, otherwise `null` (so `javascript:`,
+ * `data:`, relative and malformed URLs are never rendered as links).
+ */
+export function safeActionUrl(rawUrl: string): string | null {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) {
+    return null;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (!ALLOWED_ACTION_PROTOCOLS.has(parsed.protocol)) {
+      return null;
+    }
+    if ((parsed.protocol === 'https:' || parsed.protocol === 'http:') && !parsed.hostname) {
+      return null;
+    }
+    return parsed.href;
+  } catch {
+    return null;
+  }
+}

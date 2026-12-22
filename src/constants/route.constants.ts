@@ -21,6 +21,8 @@ export const WEBSITE_TABS = {
   INDEXING: 'indexing',
   PAGES: 'pages',
   CONTACTS: 'contacts',
+  PLAYGROUND: 'playground',
+  CONVERSATIONS: 'conversations',
   API_KEYS: 'api-keys',
   SETTINGS: 'settings',
 } as const;

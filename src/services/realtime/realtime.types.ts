@@ -3,6 +3,7 @@
  * Each feature adds the events it consumes to `RealtimeEventMap`.
  */
 import type { ApiKey } from '@/features/api-keys/types/api-key.types';
+import type { Conversation } from '@/features/chat/types/chat.types';
 import type { IndexingJob, Website } from '@/features/websites/types/website.types';
 
 /** Every domain event arrives in this envelope. */
@@ -26,6 +27,9 @@ export interface RealtimeEventMap {
   'api_key.created': { website_id: string; key: ApiKey };
   'api_key.updated': { website_id: string; key: ApiKey };
   'api_key.revoked': { website_id: string; key: ApiKey };
+  'conversation.created': { website_id: string; conversation: Conversation };
+  /** Coalesced per conversation: message count and last message time. */
+  'conversation.updated': { website_id: string; conversation: Conversation };
   'account.updated': { user_id: string; is_active: boolean };
 }
 

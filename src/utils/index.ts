@@ -15,5 +15,5 @@ export {
 } from './error.utils';
 export { applyApiFieldErrors } from './form-errors.utils';
 export { paginateLocally } from './pagination.utils';
-export { isSafeExternalUrl, sanitizeHtml } from './sanitize.utils';
+export { isSafeExternalUrl, safeActionUrl, sanitizeHtml } from './sanitize.utils';
 export { storage } from './storage.utils';

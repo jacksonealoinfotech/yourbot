@@ -67,3 +67,13 @@ export const LazyWebsiteSettingsTab = lazy(() =>
 export const LazyApiKeysTab = lazy(() =>
   import('@/features/api-keys/pages/ApiKeysTab').then((m) => ({ default: m.ApiKeysTab })),
 );
+
+export const LazyPlaygroundTab = lazy(() =>
+  import('@/features/chat/pages/PlaygroundTab').then((m) => ({ default: m.PlaygroundTab })),
+);
+
+export const LazyConversationsTab = lazy(() =>
+  import('@/features/chat/pages/ConversationsTab').then((m) => ({
+    default: m.ConversationsTab,
+  })),
+);

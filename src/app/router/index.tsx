@@ -7,9 +7,11 @@ import {
   LazyAccountPage,
   LazyAddWebsitePage,
   LazyApiKeysTab,
+  LazyConversationsTab,
   LazyForbiddenPage,
   LazyLoginPage,
   LazyNotFoundPage,
+  LazyPlaygroundTab,
   LazyRegisterPage,
   LazyWebsiteContactsTab,
   LazyWebsiteDetailPage,
@@ -103,6 +105,11 @@ const appRoutes: RouteObject[] = [
               {
                 path: WEBSITE_TABS.CONTACTS,
                 element: withTabBoundary(<LazyWebsiteContactsTab />),
+              },
+              { path: WEBSITE_TABS.PLAYGROUND, element: withTabBoundary(<LazyPlaygroundTab />) },
+              {
+                path: WEBSITE_TABS.CONVERSATIONS,
+                element: withTabBoundary(<LazyConversationsTab />),
               },
               { path: WEBSITE_TABS.API_KEYS, element: withTabBoundary(<LazyApiKeysTab />) },
               {

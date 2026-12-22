@@ -20,6 +20,16 @@ export const API_ENDPOINTS = {
       `/websites/${encodeURIComponent(websiteId)}/pages/${encodeURIComponent(pageId)}`,
     CONTACTS: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/contacts`,
   },
+  CHAT: {
+    ASK: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/chat`,
+    STREAM: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/chat/stream`,
+    CONVERSATIONS: (websiteId: string) =>
+      `/websites/${encodeURIComponent(websiteId)}/conversations`,
+    CONVERSATION: (websiteId: string, conversationId: string) =>
+      `/websites/${encodeURIComponent(websiteId)}/conversations/${encodeURIComponent(conversationId)}`,
+    MESSAGES: (websiteId: string, conversationId: string) =>
+      `/websites/${encodeURIComponent(websiteId)}/conversations/${encodeURIComponent(conversationId)}/messages`,
+  },
   API_KEYS: {
     LIST: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/api-keys`,
     BY_ID: (websiteId: string, keyId: string) =>
