@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "FastAPI Production Starter",
+    "title": "FastAPI Production Template",
     "version": "0.1.0"
   },
   "paths": {
@@ -2105,6 +2105,658 @@
         }
       }
     },
+    "/api/v1/data-sources/formats": {
+      "get": {
+        "tags": [
+          "Data sources"
+        ],
+        "summary": "Supported databases and files",
+        "operationId": "formats_api_v1_data_sources_formats_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormatsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/data-sources/test": {
+      "post": {
+        "tags": [
+          "Data sources"
+        ],
+        "summary": "Test database connection details without saving them",
+        "operationId": "test_connection_api_v1_data_sources_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionTestResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data-sources": {
+      "post": {
+        "tags": [
+          "Data sources"
+        ],
+        "summary": "Connect a SQL or NoSQL database",
+        "description": "The connection is tested first. Link it to one website (that website's own database)\nor several (a shared database). Nothing is synced until tables/collections are chosen.",
+        "operationId": "create_data_source_api_v1_data_sources_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataSourceCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataSourceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Data sources"
+        ],
+        "summary": "List my data sources",
+        "operationId": "list_data_sources_api_v1_data_sources_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "website_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only sources linked to it",
+              "title": "Website Id"
+            },
+            "description": "Only sources linked to it"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_DataSourceResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/data-sources/upload": {
+      "post": {
+        "tags": [
+          "Data sources"
+        ],
+        "summary": "Upload a database backup (.sqlite, .csv, .json, .jsonl)",
+        "description": "Every table/collection in the file is used (secret-looking columns excluded) and the\nfirst sync starts right away.",
+        "operationId": "upload_data_source_api_v1_data_sources_upload_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_data_source_api_v1_data_sources_upload_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataSourceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/data-sources/{source_id}": {
+      "get": {
+        "tags": [
+          "Data sources"
+        ],
+        "summary": "Get a data source",
+        "operationId": "get_data_source_api_v1_data_sources__source_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataSourceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Data sources"
+        ],
+        "summary": "Rename, choose tables, link/unlink websites, change schedule or credentials",
+        "description": "Unlinking a website removes this data from its chatbot immediately; choosing tables,\nlinking websites or new credentials start a sync.",
+        "operationId": "update_data_source_api_v1_data_sources__source_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataSourceUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataSourceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Data sources"
+        ],
+        "summary": "Delete a data source and remove its data from every chatbot",
+        "operationId": "delete_data_source_api_v1_data_sources__source_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/data-sources/{source_id}/schema": {
+      "get": {
+        "tags": [
+          "Data sources"
+        ],
+        "summary": "Tables/collections and columns available to choose from",
+        "operationId": "data_source_schema_api_v1_data_sources__source_id__schema_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchemaResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/data-sources/{source_id}/preview": {
+      "get": {
+        "tags": [
+          "Data sources"
+        ],
+        "summary": "First rows of a table as the chatbot will see them",
+        "operationId": "preview_data_source_api_v1_data_sources__source_id__preview_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Source Id"
+            }
+          },
+          {
+            "name": "dataset",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300,
+              "title": "Dataset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/data-sources/{source_id}/sync": {
+      "post": {
+        "tags": [
+          "Data sources"
+        ],
+        "summary": "Re-read the data now (202 queued, 200 already queued or running)",
+        "operationId": "sync_data_source_api_v1_data_sources__source_id__sync_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataSourceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/websites/{website_id}/chatbot/health": {
+      "get": {
+        "tags": [
+          "Chat (owner)"
+        ],
+        "summary": "Check whether the chatbot is working, and why not",
+        "operationId": "chatbot_health_api_v1_websites__website_id__chatbot_health_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "website_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Website Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatbotHealth"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/websites/{website_id}/chat/test": {
+      "post": {
+        "tags": [
+          "Chat (owner)"
+        ],
+        "summary": "Ask a test question and see how the chatbot built its answer",
+        "description": "Runs the real pipeline and explains it: retrieved passages and scores, which went to the model, what it cited, what validation removed, and timings. Nothing is saved, cached or counted in analytics.",
+        "operationId": "chat_test_api_v1_websites__website_id__chat_test_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "website_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Website Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatTestRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatTestResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/websites/{website_id}/chat": {
       "post": {
         "tags": [
@@ -3428,6 +4080,100 @@
           }
         }
       }
+    },
+    "/api/v1/admin/data-sources": {
+      "get": {
+        "tags": [
+          "Admin panel"
+        ],
+        "summary": "Every owner's connected databases and uploads (credentials never included)",
+        "operationId": "list_data_sources_api_v1_admin_data_sources_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/DataSourceStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "owner_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Owner Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_DataSourceResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4168,6 +4914,42 @@
         "title": "BlockType",
         "description": "What a website owner can block from using their chatbot."
       },
+      "Body_upload_data_source_api_v1_data_sources_upload_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": ".sqlite/.db, .csv/.tsv or .json/.jsonl/.ndjson"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "website_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Website Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_data_source_api_v1_data_sources_upload_post"
+      },
       "ChatAction": {
         "properties": {
           "type": {
@@ -4346,6 +5128,369 @@
           "relevance"
         ],
         "title": "ChatSource"
+      },
+      "ChatTestRequest": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 8000,
+            "minLength": 1,
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "ChatTestRequest"
+      },
+      "ChatTestResponse": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "response": {
+            "$ref": "#/components/schemas/ChatResponse",
+            "description": "Exactly what a visitor would receive"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/HealthCheck"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "retrieval": {
+            "$ref": "#/components/schemas/RetrievalReport"
+          },
+          "model": {
+            "$ref": "#/components/schemas/ModelReport"
+          },
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/ContactRefOut"
+            },
+            "type": "array",
+            "title": "Contacts"
+          },
+          "timings": {
+            "$ref": "#/components/schemas/Timings"
+          },
+          "public_cached_answer": {
+            "type": "boolean",
+            "title": "Public Cached Answer",
+            "description": "Visitors asking this exact first question currently get a cached answer"
+          },
+          "explanation": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Explanation",
+            "description": "Plain-language walkthrough of what happened"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "response",
+          "checks",
+          "retrieval",
+          "model",
+          "contacts",
+          "timings",
+          "public_cached_answer",
+          "explanation"
+        ],
+        "title": "ChatTestResponse",
+        "description": "How the chatbot built its answer. Nothing is saved, cached or counted in analytics."
+      },
+      "ChatbotHealth": {
+        "properties": {
+          "website_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Website Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "ok | degraded | down - can visitors get answers right now?"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/HealthCheck"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Checked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "website_id",
+          "status",
+          "summary",
+          "checks",
+          "checked_at"
+        ],
+        "title": "ChatbotHealth"
+      },
+      "ColumnOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "blocked": {
+            "type": "boolean",
+            "title": "Blocked",
+            "description": "Looks like a secret (password, token, card...); never synced"
+          },
+          "selected": {
+            "type": "boolean",
+            "title": "Selected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "type",
+          "blocked",
+          "selected"
+        ],
+        "title": "ColumnOut"
+      },
+      "ConnectionIn": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/DataSourceKind"
+          },
+          "host": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 253
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 65535.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Port"
+          },
+          "database": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Database"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          },
+          "uri": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uri"
+          },
+          "ssl": {
+            "type": "boolean",
+            "title": "Ssl",
+            "description": "Encrypt the connection (recommended)",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "ConnectionIn",
+        "description": "PostgreSQL / MySQL: host, port, database, username, password.\nMongoDB: ``uri`` (mongodb:// or mongodb+srv://) plus optional ``database``."
+      },
+      "ConnectionInfoOut": {
+        "properties": {
+          "host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Port"
+          },
+          "database": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Database"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "ssl": {
+            "type": "boolean",
+            "title": "Ssl"
+          },
+          "display": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display"
+          }
+        },
+        "type": "object",
+        "required": [
+          "host",
+          "port",
+          "database",
+          "username",
+          "ssl",
+          "display"
+        ],
+        "title": "ConnectionInfoOut"
+      },
+      "ConnectionTestResult": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "dataset_count": {
+            "type": "integer",
+            "title": "Dataset Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "message",
+          "dataset_count"
+        ],
+        "title": "ConnectionTestResult"
+      },
+      "ContactRefOut": {
+        "properties": {
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "type",
+          "value"
+        ],
+        "title": "ContactRefOut"
       },
       "ContactType": {
         "type": "string",
@@ -4665,6 +5810,446 @@
         ],
         "title": "DailyUsage"
       },
+      "DataSourceCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "connection": {
+            "$ref": "#/components/schemas/ConnectionIn"
+          },
+          "website_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Website Ids",
+            "description": "One website = that website's own database; several = a shared database"
+          },
+          "datasets": {
+            "items": {
+              "$ref": "#/components/schemas/DatasetSelectionIn"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Datasets"
+          },
+          "sync_interval_hours": {
+            "type": "integer",
+            "maximum": 720.0,
+            "minimum": 0.0,
+            "title": "Sync Interval Hours",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "connection"
+        ],
+        "title": "DataSourceCreate"
+      },
+      "DataSourceKind": {
+        "type": "string",
+        "enum": [
+          "postgres",
+          "mysql",
+          "mongodb",
+          "sqlite_file",
+          "csv_file",
+          "json_file"
+        ],
+        "title": "DataSourceKind",
+        "description": "Where an owner's extra business data comes from."
+      },
+      "DataSourceResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "owner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Owner Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DataSourceKind"
+          },
+          "website_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Website Ids"
+          },
+          "sharing": {
+            "type": "string",
+            "title": "Sharing",
+            "description": "dedicated (one website) | shared (several) | unlinked"
+          },
+          "connection": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConnectionInfoOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "upload": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UploadInfoOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "datasets": {
+            "items": {
+              "$ref": "#/components/schemas/DatasetSelectionOut"
+            },
+            "type": "array",
+            "title": "Datasets"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DataSourceStatus"
+          },
+          "current_stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Stage"
+          },
+          "rows_synced": {
+            "type": "integer",
+            "title": "Rows Synced"
+          },
+          "chunks_indexed": {
+            "type": "integer",
+            "title": "Chunks Indexed"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "last_synced_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Synced At"
+          },
+          "sync_interval_hours": {
+            "type": "integer",
+            "title": "Sync Interval Hours"
+          },
+          "next_sync_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Sync At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "owner_id",
+          "name",
+          "kind",
+          "website_ids",
+          "sharing",
+          "connection",
+          "upload",
+          "datasets",
+          "status",
+          "current_stage",
+          "rows_synced",
+          "chunks_indexed",
+          "error_message",
+          "last_synced_at",
+          "sync_interval_hours",
+          "next_sync_at",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "DataSourceResponse"
+      },
+      "DataSourceStatus": {
+        "type": "string",
+        "enum": [
+          "needs_setup",
+          "pending",
+          "syncing",
+          "ready",
+          "failed"
+        ],
+        "title": "DataSourceStatus",
+        "description": "Sync state of a data source's knowledge in the chatbot."
+      },
+      "DataSourceUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "website_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website Ids"
+          },
+          "datasets": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DatasetSelectionIn"
+                },
+                "type": "array",
+                "maxItems": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datasets"
+          },
+          "sync_interval_hours": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 720.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sync Interval Hours"
+          },
+          "connection": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConnectionIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Replace connection details/credentials"
+          }
+        },
+        "type": "object",
+        "title": "DataSourceUpdate"
+      },
+      "DatasetOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "estimated_rows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Rows"
+          },
+          "selected": {
+            "type": "boolean",
+            "title": "Selected"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnOut"
+            },
+            "type": "array",
+            "title": "Columns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "estimated_rows",
+          "selected",
+          "label",
+          "columns"
+        ],
+        "title": "DatasetOut"
+      },
+      "DatasetSelectionIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Columns"
+          },
+          "max_rows": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "DatasetSelectionIn"
+      },
+      "DatasetSelectionOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "max_rows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "label",
+          "columns",
+          "max_rows"
+        ],
+        "title": "DatasetSelectionOut"
+      },
       "FailureEventOut": {
         "properties": {
           "id": {
@@ -4936,6 +6521,73 @@
         ],
         "title": "FailureSummary"
       },
+      "FormatInfo": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/DataSourceKind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "extensions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Extensions"
+          },
+          "recommended_for": {
+            "type": "string",
+            "title": "Recommended For"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "title",
+          "extensions",
+          "recommended_for"
+        ],
+        "title": "FormatInfo"
+      },
+      "FormatsResponse": {
+        "properties": {
+          "connections": {
+            "items": {
+              "$ref": "#/components/schemas/FormatInfo"
+            },
+            "type": "array",
+            "title": "Connections"
+          },
+          "uploads": {
+            "items": {
+              "$ref": "#/components/schemas/FormatInfo"
+            },
+            "type": "array",
+            "title": "Uploads"
+          },
+          "refused": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Refused"
+          },
+          "max_upload_bytes": {
+            "type": "integer",
+            "title": "Max Upload Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "connections",
+          "uploads",
+          "refused",
+          "max_upload_bytes"
+        ],
+        "title": "FormatsResponse"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -4948,6 +6600,41 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HealthCheck": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "ok | warning | error"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hint"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "status",
+          "message"
+        ],
+        "title": "HealthCheck"
       },
       "IndexingJobResponse": {
         "properties": {
@@ -5262,6 +6949,75 @@
         "title": "MessageRole",
         "description": "Author role of a conversation message."
       },
+      "ModelReport": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "raw_output": {
+            "type": "string",
+            "title": "Raw Output",
+            "description": "What the model returned before validation (truncated)"
+          },
+          "said_found": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Said Found"
+          },
+          "cited_refs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cited Refs"
+          },
+          "redacted": {
+            "type": "boolean",
+            "title": "Redacted",
+            "description": "Validation removed unverified phones/emails/links"
+          },
+          "prompt_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Tokens"
+          },
+          "completion_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completion Tokens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "raw_output",
+          "said_found",
+          "cited_refs",
+          "redacted",
+          "prompt_tokens",
+          "completion_tokens"
+        ],
+        "title": "ModelReport"
+      },
       "PageStatus": {
         "type": "string",
         "enum": [
@@ -5362,6 +7118,28 @@
           "meta"
         ],
         "title": "PaginatedResponse[ConversationResponse]"
+      },
+      "PaginatedResponse_DataSourceResponse_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DataSourceResponse"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "List of records for current page"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PaginationMeta",
+            "description": "Pagination metadata"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "meta"
+        ],
+        "title": "PaginatedResponse[DataSourceResponse]"
       },
       "PaginatedResponse_FailureEventOut_": {
         "properties": {
@@ -5654,6 +7432,45 @@
         ],
         "title": "PlatformOverview"
       },
+      "PreviewResponse": {
+        "properties": {
+          "dataset": {
+            "type": "string",
+            "title": "Dataset"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "rows": {
+            "items": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dataset",
+          "columns",
+          "rows"
+        ],
+        "title": "PreviewResponse"
+      },
       "PublicChatConfig": {
         "properties": {
           "website_id": {
@@ -5783,6 +7600,185 @@
         "title": "RegisterRequest",
         "description": "Payload for self-service user registration."
       },
+      "RetrievalReport": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "top_k": {
+            "type": "integer",
+            "title": "Top K"
+          },
+          "min_score": {
+            "type": "number",
+            "title": "Min Score"
+          },
+          "chunks": {
+            "items": {
+              "$ref": "#/components/schemas/RetrievedChunk"
+            },
+            "type": "array",
+            "title": "Chunks"
+          },
+          "context_chars": {
+            "type": "integer",
+            "title": "Context Chars"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "top_k",
+          "min_score",
+          "chunks",
+          "context_chars"
+        ],
+        "title": "RetrievalReport"
+      },
+      "RetrievedChunk": {
+        "properties": {
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref",
+            "description": "P1/D1... as shown to the model; null if not in context"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "page | data"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url",
+            "description": "Page URL; null for database records"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "above_threshold": {
+            "type": "boolean",
+            "title": "Above Threshold",
+            "description": "Score passed RAG_MIN_SCORE (eligible for use)"
+          },
+          "in_context": {
+            "type": "boolean",
+            "title": "In Context",
+            "description": "Actually given to the model"
+          },
+          "used_in_answer": {
+            "type": "boolean",
+            "title": "Used In Answer",
+            "description": "The model cited it as a source"
+          },
+          "excerpt": {
+            "type": "string",
+            "title": "Excerpt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "kind",
+          "title",
+          "url",
+          "score",
+          "above_threshold",
+          "in_context",
+          "used_in_answer",
+          "excerpt"
+        ],
+        "title": "RetrievedChunk"
+      },
+      "SchemaResponse": {
+        "properties": {
+          "data_source_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Source Id"
+          },
+          "datasets": {
+            "items": {
+              "$ref": "#/components/schemas/DatasetOut"
+            },
+            "type": "array",
+            "title": "Datasets"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "description": "True when only the first tables are listed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data_source_id",
+          "datasets",
+          "truncated"
+        ],
+        "title": "SchemaResponse"
+      },
+      "Timings": {
+        "properties": {
+          "embedding_ms": {
+            "type": "integer",
+            "title": "Embedding Ms"
+          },
+          "search_ms": {
+            "type": "integer",
+            "title": "Search Ms"
+          },
+          "llm_ms": {
+            "type": "integer",
+            "title": "Llm Ms"
+          },
+          "total_ms": {
+            "type": "integer",
+            "title": "Total Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "embedding_ms",
+          "search_ms",
+          "llm_ms",
+          "total_ms"
+        ],
+        "title": "Timings"
+      },
       "TokenResponse": {
         "properties": {
           "access_token": {
@@ -5881,6 +7877,24 @@
           "blocked"
         ],
         "title": "TopWebsite"
+      },
+      "UploadInfoOut": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "size_bytes"
+        ],
+        "title": "UploadInfoOut"
       },
       "UsageStatus": {
         "type": "string",

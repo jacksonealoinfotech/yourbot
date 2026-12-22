@@ -19,10 +19,12 @@ export const API_ENDPOINTS = {
     PAGE: (websiteId: string, pageId: string) =>
       `/websites/${encodeURIComponent(websiteId)}/pages/${encodeURIComponent(pageId)}`,
     CONTACTS: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/contacts`,
+    HEALTH: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/chatbot/health`,
   },
   CHAT: {
     ASK: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/chat`,
     STREAM: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/chat/stream`,
+    TEST: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/chat/test`,
     CONVERSATIONS: (websiteId: string) =>
       `/websites/${encodeURIComponent(websiteId)}/conversations`,
     CONVERSATION: (websiteId: string, conversationId: string) =>
@@ -51,6 +53,16 @@ export const API_ENDPOINTS = {
     ROTATE: (websiteId: string, keyId: string) =>
       `/websites/${encodeURIComponent(websiteId)}/api-keys/${encodeURIComponent(keyId)}/rotate`,
   },
+  DATA_SOURCES: {
+    LIST: '/data-sources',
+    FORMATS: '/data-sources/formats',
+    TEST: '/data-sources/test',
+    UPLOAD: '/data-sources/upload',
+    BY_ID: (sourceId: string) => `/data-sources/${encodeURIComponent(sourceId)}`,
+    SCHEMA: (sourceId: string) => `/data-sources/${encodeURIComponent(sourceId)}/schema`,
+    PREVIEW: (sourceId: string) => `/data-sources/${encodeURIComponent(sourceId)}/preview`,
+    SYNC: (sourceId: string) => `/data-sources/${encodeURIComponent(sourceId)}/sync`,
+  },
 } as const;
 
 export const API_HEADERS = {
@@ -72,6 +84,7 @@ export const HTTP_STATUS = {
   UNPROCESSABLE_ENTITY: 422,
   TOO_MANY_REQUESTS: 429,
   INTERNAL_SERVER_ERROR: 500,
+  BAD_GATEWAY: 502,
 } as const;
 
 /** Error codes from the backend error envelope that the UI handles specifically. */
@@ -84,4 +97,6 @@ export const API_ERROR_CODES = {
   RESOURCE_NOT_FOUND: 'RESOURCE_NOT_FOUND',
   WEBSITE_NOT_READY: 'WEBSITE_NOT_READY',
   RATE_LIMIT_EXCEEDED: 'RATE_LIMIT_EXCEEDED',
+  DATA_SOURCE_ERROR: 'DATA_SOURCE_ERROR',
+  EXTERNAL_SERVICE_ERROR: 'EXTERNAL_SERVICE_ERROR',
 } as const;

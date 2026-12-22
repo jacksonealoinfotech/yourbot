@@ -1,11 +1,13 @@
-import { Alert } from 'antd';
-import { MessageSquarePlus, Send, Square } from 'lucide-react';
-import { type KeyboardEvent, type SyntheticEvent, useEffect, useRef, useState } from 'react';
+import { Alert, Switch } from 'antd';
+import { MessageSquarePlus, Microscope, Send, Square } from 'lucide-react';
+import { type KeyboardEvent, type SyntheticEvent, useEffect, useId, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Textarea } from '@/components/ui/Input';
 import { AssistantMessage, UserMessage } from '@/features/chat/components/AssistantMessage';
+import { ExplainPanel } from '@/features/chat/components/ExplainPanel';
+import { useExplainQuestion } from '@/features/chat/hooks/useExplainQuestion';
 import { type PlaygroundTurn, usePlaygroundChat } from '@/features/chat/hooks/usePlaygroundChat';
 import { useWebsiteDetailContext } from '@/features/websites/pages/websiteDetailContext';
 import type { Website } from '@/features/websites/types/website.types';
@@ -79,7 +81,11 @@ function TurnView({
 export function PlaygroundTab() {
   const { website } = useWebsiteDetailContext();
   const { turns, isStreaming, send, stop, reset } = usePlaygroundChat(website.id);
+  const explain = useExplainQuestion(website.id);
+  const [explainMode, setExplainMode] = useState(false);
+  const explainSwitchId = useId();
   const [draft, setDraft] = useState('');
+  const busy = isStreaming || explain.isPending;
   const scrollRef = useRef<HTMLDivElement>(null);
   const reason = unavailableReason(website);
   const lastTurn = turns.at(-1);
@@ -93,10 +99,15 @@ export function PlaygroundTab() {
   }, [turns]);
 
   const submit = (question: string) => {
-    if (!question.trim() || isStreaming || reason) {
+    if (!question.trim() || busy || reason) {
       return;
     }
     setDraft('');
+    if (explainMode) {
+      // No conversation: explain mode adds nothing to the history.
+      explain.mutate(question.trim());
+      return;
+    }
     void send(question);
   };
 
@@ -121,51 +132,86 @@ export function PlaygroundTab() {
       <Card
         title="Test your chatbot"
         extra={
-          <Button
-            variant="outline"
-            size="small"
-            icon={<MessageSquarePlus className="h-4 w-4" aria-hidden="true" />}
-            onClick={reset}
-            disabled={turns.length === 0}
-          >
-            New conversation
-          </Button>
+          explainMode ? null : (
+            <Button
+              variant="outline"
+              size="small"
+              icon={<MessageSquarePlus className="h-4 w-4" aria-hidden="true" />}
+              onClick={reset}
+              disabled={turns.length === 0}
+            >
+              New conversation
+            </Button>
+          )
         }
       >
+        <div className="mb-3 flex items-center gap-2">
+          <Switch
+            id={explainSwitchId}
+            size="small"
+            checked={explainMode}
+            disabled={busy}
+            onChange={setExplainMode}
+          />
+          <label
+            htmlFor={explainSwitchId}
+            className="inline-flex items-center gap-1 text-sm font-medium text-[var(--color-text-primary)]"
+          >
+            <Microscope className="h-4 w-4" aria-hidden="true" />
+            Explain answer
+          </label>
+        </div>
         <p className="mb-4 text-sm text-[var(--color-text-secondary)]">
-          Ask what your visitors would ask. Answers come only from your website&apos;s content,
-          exactly as the widget would give them. These chats are listed under Conversations as
-          playground tests.
+          {explainMode
+            ? 'Explain mode answers one question at a time and shows how the answer was built. Nothing is saved, cached or counted, and your conversation is kept for when you switch back.'
+            : "Ask what your visitors would ask. Answers come only from your website's content, exactly as the widget would give them. These chats are listed under Conversations as playground tests."}
         </p>
 
-        <div
-          ref={scrollRef}
-          className="max-h-[60vh] min-h-48 overflow-y-auto rounded-md bg-[var(--color-bg-muted)] p-4"
-        >
-          {turns.length === 0 ? (
-            <p className="py-12 text-center text-sm text-[var(--color-text-muted)]">
-              No messages yet. Ask your first question below.
-            </p>
-          ) : (
-            <ol className="space-y-5" aria-label="Conversation">
-              {turns.map((turn) => (
-                <TurnView
-                  key={turn.id}
-                  turn={turn}
-                  onSuggestedQuestion={submit}
-                  busy={isStreaming}
-                />
-              ))}
-            </ol>
-          )}
-        </div>
+        {explainMode ? (
+          <div
+            className="min-h-48 rounded-md border border-[var(--color-border)] p-4"
+            aria-live="polite"
+          >
+            <ExplainPanel
+              websiteId={website.id}
+              result={explain.data}
+              error={explain.error}
+              isPending={explain.isPending}
+              submittedAt={explain.submittedAt}
+            />
+          </div>
+        ) : (
+          <div
+            ref={scrollRef}
+            className="max-h-[60vh] min-h-48 overflow-y-auto rounded-md bg-[var(--color-bg-muted)] p-4"
+          >
+            {turns.length === 0 ? (
+              <p className="py-12 text-center text-sm text-[var(--color-text-muted)]">
+                No messages yet. Ask your first question below.
+              </p>
+            ) : (
+              <ol className="space-y-5" aria-label="Conversation">
+                {turns.map((turn) => (
+                  <TurnView
+                    key={turn.id}
+                    turn={turn}
+                    onSuggestedQuestion={submit}
+                    busy={isStreaming}
+                  />
+                ))}
+              </ol>
+            )}
+          </div>
+        )}
 
         <p className="sr-only" aria-live="polite">
-          {lastTurn?.status === 'done'
-            ? 'Answer received.'
-            : lastTurn?.status === 'error'
-              ? 'The answer failed.'
-              : ''}
+          {explainMode
+            ? ''
+            : lastTurn?.status === 'done'
+              ? 'Answer received.'
+              : lastTurn?.status === 'error'
+                ? 'The answer failed.'
+                : ''}
         </p>
 
         <form onSubmit={onSubmit} className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end">
@@ -182,7 +228,9 @@ export function PlaygroundTab() {
             placeholder={
               reason
                 ? 'Not available yet'
-                : 'Ask a question… (Enter to send, Shift+Enter for a new line)'
+                : explainMode
+                  ? 'Ask a question to explain… (Enter to send)'
+                  : 'Ask a question… (Enter to send, Shift+Enter for a new line)'
             }
             autoSize={{ minRows: 1, maxRows: 6 }}
             maxLength={MESSAGE_MAX_LENGTH}
@@ -201,10 +249,17 @@ export function PlaygroundTab() {
             <Button
               variant="primary"
               htmlType="submit"
-              icon={<Send className="h-4 w-4" aria-hidden="true" />}
               disabled={reason !== null || !draft.trim()}
+              loading={explain.isPending}
+              icon={
+                explainMode ? (
+                  <Microscope className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Send className="h-4 w-4" aria-hidden="true" />
+                )
+              }
             >
-              Send
+              {explainMode ? 'Explain' : 'Send'}
             </Button>
           )}
         </form>

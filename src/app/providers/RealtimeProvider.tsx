@@ -5,6 +5,8 @@ import { registerAnalyticsRealtimeHandlers } from '@/features/analytics/realtime
 import { registerApiKeyRealtimeHandlers } from '@/features/api-keys/realtime/api-keys.realtime';
 import { registerBlockRealtimeHandlers } from '@/features/blocks/realtime/blocks.realtime';
 import { registerConversationRealtimeHandlers } from '@/features/chat/realtime/conversations.realtime';
+import { registerChatbotHealthRealtimeHandlers } from '@/features/chatbot-health/realtime/chatbot-health.realtime';
+import { registerDataSourceRealtimeHandlers } from '@/features/data-sources/realtime/data-sources.realtime';
 import { registerFailureRealtimeHandlers } from '@/features/failures/realtime/failures.realtime';
 import { registerWebsiteRealtimeHandlers } from '@/features/websites/realtime/websites.realtime';
 import { endSession, getValidAccessToken, refreshAccessToken } from '@/lib/axios';
@@ -59,6 +61,8 @@ export function RealtimeProvider({ children, createSocket }: RealtimeProviderPro
       registerAnalyticsRealtimeHandlers(queryClient),
       registerFailureRealtimeHandlers(queryClient),
       registerBlockRealtimeHandlers(queryClient),
+      registerDataSourceRealtimeHandlers(queryClient),
+      registerChatbotHealthRealtimeHandlers(queryClient),
       realtimeEvents.on('account.updated', ({ data }) => {
         if (!data.is_active) {
           endSession('account_disabled');

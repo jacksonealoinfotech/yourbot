@@ -116,6 +116,41 @@ describe('error.utils', () => {
     expect(normalized.requestId).toBe('req-500');
   });
 
+  it('shows the owner-facing message of a 502 from a dependency, and masks other 502s', () => {
+    const outage = createApiErrorFromResponse(502, {
+      error: {
+        code: 'EXTERNAL_SERVICE_ERROR',
+        message: 'Search index: Could not remove this data right now. Please try again.',
+        details: { internal: 'x' },
+        request_id: 'req-502',
+      },
+    });
+    expect(outage.message).toBe(
+      'Search index: Could not remove this data right now. Please try again.',
+    );
+    expect(outage.details).toBeUndefined();
+    expect(outage.requestId).toBe('req-502');
+
+    const proxy = createApiErrorFromResponse(502, {
+      error: {
+        code: 'HTTP_502',
+        message: 'upstream connect error',
+        details: null,
+        request_id: null,
+      },
+    });
+    expect(proxy.message).not.toContain('upstream');
+    const gateway = createApiErrorFromResponse(503, {
+      error: {
+        code: 'EXTERNAL_SERVICE_ERROR',
+        message: 'Redis: down',
+        details: null,
+        request_id: null,
+      },
+    });
+    expect(gateway.message).not.toContain('Redis');
+  });
+
   it('normalizes network errors safely', () => {
     const normalized = normalizeApiError(new AxiosError('Network Error', 'ERR_NETWORK'));
 

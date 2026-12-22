@@ -1,4 +1,5 @@
 /** Chat and conversation models. Names match `docs/backend/openapi.json`. */
+import type { HealthCheck } from '@/features/chatbot-health/types/chatbot-health.types';
 
 /** `ActionType` */
 export type ChatActionType = 'link' | 'call' | 'email' | 'whatsapp';
@@ -88,4 +89,70 @@ export interface ChatStreamMeta {
 export interface ChatStreamError {
   code: string;
   message: string;
+}
+
+/** Backend `ChatTestRequest`: explain mode keeps no conversation. */
+export interface ChatTestRequest {
+  message: string;
+}
+
+/** Backend `RetrievedChunk`. `ref` is `P1` (page) or `D1` (database record), or null when unused. */
+export interface RetrievedChunk {
+  ref: string | null;
+  kind: string;
+  title: string | null;
+  url: string | null;
+  score: number;
+  above_threshold: boolean;
+  in_context: boolean;
+  used_in_answer: boolean;
+  excerpt: string;
+}
+
+/** Backend `RetrievalReport`. */
+export interface RetrievalReport {
+  query: string;
+  top_k: number;
+  min_score: number;
+  chunks: RetrievedChunk[];
+  context_chars: number;
+}
+
+/** Backend `ModelReport`. `redacted` means validation removed an invented link, phone or email. */
+export interface ModelReport {
+  name: string;
+  raw_output: string;
+  said_found: boolean | null;
+  cited_refs: string[];
+  redacted: boolean;
+  prompt_tokens: number | null;
+  completion_tokens: number | null;
+}
+
+/** Backend `ContactRefOut`. */
+export interface ContactRefOut {
+  ref: string;
+  type: string;
+  value: string;
+}
+
+/** Backend `Timings` (milliseconds). */
+export interface ChatTestTimings {
+  embedding_ms: number;
+  search_ms: number;
+  llm_ms: number;
+  total_ms: number;
+}
+
+/** Backend `ChatTestResponse`: how the answer was built. Nothing is saved or counted. */
+export interface ChatTestResponse {
+  question: string;
+  response: ChatResponse;
+  checks: HealthCheck[];
+  retrieval: RetrievalReport;
+  model: ModelReport;
+  contacts: ContactRefOut[];
+  timings: ChatTestTimings;
+  public_cached_answer: boolean;
+  explanation: string[];
 }

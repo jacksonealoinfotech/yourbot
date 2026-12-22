@@ -61,8 +61,11 @@ REST responses.
 | `failure.recorded` | `{website_id, failure: FailureEventOut}` (reason, title, hint, HTTP status, visitor, IP, origin) | Failures feed (prepend); refetch the failure summary |
 | `block.created` / `block.deleted` | `{website_id, block: BlockResponse}` | Blocked visitors screen |
 | `account.updated` | `{user_id, is_active}` | Account banner. If disabled, the socket is closed with 4403 |
+| `data_source.created` | `{data_source_id, data_source: DataSourceResponse}` | Data sources list |
+| `data_source.updated` ⏱ | `{data_source_id, data_source}` (status, `current_stage`, rows and chunk counts, `error_message`, links) | Data source card and detail, sync progress |
+| `data_source.deleted` | `{data_source_id}` | Remove from the list |
 
-⏱ = coalesced. High-frequency events are merged per item (per job, conversation or website) and
+⏱ = coalesced. High-frequency events are merged per item (per job, conversation, website or data source) and
 delivered at most once per second, always with the latest state. Treat them as "current state",
 not as a log.
 
@@ -77,6 +80,7 @@ not as a log.
 | `api_key.created` / `api_key.updated` / `api_key.revoked` | As above | Overview "active keys" |
 | `analytics.changed` ⏱ | `{website_id, channel}` | Usage, top websites, overview |
 | `failure.recorded` | `{website_id, failure}`, with admin fields: `owner_id`, `api_key_id`, `user_agent`, `failure_detail`. `website_id` is `null` for unknown keys | Failures feed and summary |
+| `data_source.created` / `data_source.updated` ⏱ / `data_source.deleted` | As on the user socket, plus `owner_id` | Data sources screen |
 
 The admin socket does not receive conversation contents or block lists; those are private to
 the owner.

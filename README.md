@@ -18,6 +18,9 @@ The backend (FastAPI, separate repository) is the source of truth. Its contract 
 | Indexing         | Live progress bar and stage, job history, per-page errors; pages and the contacts the bot may offer                                                       |
 | API keys & embed | Create (key and snippet **shown once**), edit allowed origins, pause, rotate, revoke; installation guide with `data-title`, `data-color`, `data-position` |
 | Playground       | Streamed answers (SSE over POST), action buttons, sources, suggested questions, found-on-website and cached badges                                        |
+| Explain answer   | Playground toggle: one test question with checks, a walkthrough, the answer, retrieved passages (scores, sent to AI, cited), model output and timings     |
+| Chatbot health   | Overview card: working / needs attention / not working, every check with its fix hint and a link to the screen that fixes it; re-checks on live changes   |
+| Data sources     | Connect PostgreSQL, MySQL or MongoDB, or upload a .sqlite/.csv/.json backup; choose tables and columns, link websites, schedule syncs, live sync status   |
 | Conversations    | Visitor chats and playground tests, thread view, delete                                                                                                   |
 | Analytics        | Usage tiles, daily requests and visitors chart (with a table view), top visitors with block / unblock                                                     |
 | Failures         | Failure rate, daily failures, one card per reason with what to do (reasons the owner can fix first), filterable table of failed calls with block actions  |
@@ -192,6 +195,11 @@ src/
   closes, logged or put in a URL.
 - Bot text is rendered as plain text, never as HTML. Action links are rendered only when their
   scheme is `https:`, `http:`, `tel:` or `mailto:`; failed-call origins are shown as text.
+- Database passwords and connection strings exist only in the form while it is open: they are
+  masked, never offered to the password manager, wiped after a successful save, and the mutations
+  that carry them are dropped from the query cache as soon as the form closes. Only the backend's
+  `connection.display` is shown afterwards. Preview rows, excerpts, raw model output and file
+  names are shown as plain text; database records never get a link.
 - No tokens, keys or personal data in logs, URLs or error reports; error dialogs show the backend
   `request_id` for support.
 

@@ -1,4 +1,4 @@
-import { Globe, UserCog } from 'lucide-react';
+import { Database, Globe, UserCog } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import type { UserRole } from '@/constants/app.constants';
@@ -20,6 +20,12 @@ export const DASHBOARD_NAV_ITEMS: NavItem[] = [
     label: 'Websites',
     path: ROUTES.WEBSITES,
     icon: <Globe className="h-4 w-4" aria-hidden="true" />,
+  },
+  {
+    key: 'data-sources',
+    label: 'Data sources',
+    path: ROUTES.DATA_SOURCES,
+    icon: <Database className="h-4 w-4" aria-hidden="true" />,
   },
   {
     key: 'account',
@@ -45,6 +51,7 @@ export const WEBSITE_TAB_ITEMS: WebsiteTabItem[] = [
   { key: WEBSITE_TABS.ANALYTICS, label: 'Analytics' },
   { key: WEBSITE_TABS.FAILURES, label: 'Failures' },
   { key: WEBSITE_TABS.BLOCKS, label: 'Blocked' },
+  { key: WEBSITE_TABS.DATABASES, label: 'Databases' },
   { key: WEBSITE_TABS.API_KEYS, label: 'API keys & embed' },
   { key: WEBSITE_TABS.SETTINGS, label: 'Settings' },
 ];

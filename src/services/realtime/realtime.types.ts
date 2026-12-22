@@ -5,6 +5,7 @@
 import type { ApiKey } from '@/features/api-keys/types/api-key.types';
 import type { Block } from '@/features/blocks/types/block.types';
 import type { Conversation, ConversationChannel } from '@/features/chat/types/chat.types';
+import type { DataSource } from '@/features/data-sources/types/data-source.types';
 import type { FailureEvent } from '@/features/failures/types/failure.types';
 import type { IndexingJob, Website } from '@/features/websites/types/website.types';
 
@@ -39,6 +40,10 @@ export interface RealtimeEventMap {
   'block.created': { website_id: string; block: Block };
   'block.deleted': { website_id: string; block: Block };
   'account.updated': { user_id: string; is_active: boolean };
+  'data_source.created': { data_source_id: string; data_source: DataSource };
+  /** Coalesced per source: status, stage, counts, error and links. */
+  'data_source.updated': { data_source_id: string; data_source: DataSource };
+  'data_source.deleted': { data_source_id: string };
 }
 
 export type RealtimeEventType = keyof RealtimeEventMap;

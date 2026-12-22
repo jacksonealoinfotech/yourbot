@@ -89,3 +89,33 @@ export const LazyFailuresTab = lazy(() =>
 export const LazyBlocksTab = lazy(() =>
   import('@/features/blocks/pages/BlocksTab').then((m) => ({ default: m.BlocksTab })),
 );
+
+export const LazyDataSourcesPage = lazy(() =>
+  import('@/features/data-sources/pages/DataSourcesPage').then((m) => ({
+    default: m.DataSourcesPage,
+  })),
+);
+
+export const LazyAddDataSourcePage = lazy(() =>
+  import('@/features/data-sources/pages/AddDataSourcePage').then((m) => ({
+    default: m.AddDataSourcePage,
+  })),
+);
+
+export const LazyDataSourceDetailPage = lazy(() =>
+  import('@/features/data-sources/pages/DataSourceDetailPage').then((m) => ({
+    default: m.DataSourceDetailPage,
+  })),
+);
+
+export const LazyDataSourceTablesPage = lazy(() =>
+  import('@/features/data-sources/pages/DataSourceTablesPage').then((m) => ({
+    default: m.DataSourceTablesPage,
+  })),
+);
+
+export const LazyWebsiteDatabasesTab = lazy(() =>
+  import('@/features/data-sources/pages/WebsiteDatabasesTab').then((m) => ({
+    default: m.WebsiteDatabasesTab,
+  })),
+);

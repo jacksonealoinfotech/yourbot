@@ -6,6 +6,7 @@ import { StatCard } from '@/components/data-display/StatCard';
 import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/OverlayAndDisplay';
 import { WEBSITE_TABS, websitePath } from '@/constants/route.constants';
+import { ChatbotHealthCard } from '@/features/chatbot-health/components/ChatbotHealthCard';
 import { JobProgress } from '@/features/websites/components/JobProgress';
 import { useWebsiteDetailContext } from '@/features/websites/pages/websiteDetailContext';
 import type { CrawlSettingsOut } from '@/features/websites/types/website.types';
@@ -49,6 +50,8 @@ export function WebsiteOverviewTab() {
           description="It starts answering once the first indexing job finishes."
         />
       ) : null}
+
+      <ChatbotHealthCard websiteId={website.id} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard

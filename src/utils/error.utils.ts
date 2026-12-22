@@ -1,6 +1,6 @@
 import { isAxiosError } from 'axios';
 
-import { API_HEADERS, HTTP_STATUS } from '@/constants/api.constants';
+import { API_ERROR_CODES, API_HEADERS, HTTP_STATUS } from '@/constants/api.constants';
 import type { ApiError, FieldErrorMap } from '@/types/api.types';
 
 const DEFAULT_ERROR_MESSAGES: Record<number, string> = {
@@ -135,12 +135,21 @@ export function createApiErrorFromResponse(
 ): ApiError {
   const envelope = asRecord(asRecord(body)?.error) ?? {};
   const isServerError = status >= 500;
+  const code = typeof envelope.code === 'string' ? envelope.code : `HTTP_${status}`;
 
   const rawMessage = typeof envelope.message === 'string' ? envelope.message.trim() : '';
-  const safeMessage = isServerError
-    ? (DEFAULT_ERROR_MESSAGES[HTTP_STATUS.INTERNAL_SERVER_ERROR] ??
-      'A server error occurred. Please try again shortly.')
-    : rawMessage || DEFAULT_ERROR_MESSAGES[status] || 'An unexpected error occurred.';
+  // A 502 from a dependency (`"Search index: Could not …"`) is written for the owner: it names
+  // the failing part and carries no internals, so it is shown. Every other 5xx stays masked.
+  const isOwnerFacingOutage =
+    status === HTTP_STATUS.BAD_GATEWAY &&
+    code === API_ERROR_CODES.EXTERNAL_SERVICE_ERROR &&
+    rawMessage !== '';
+  const safeMessage = isOwnerFacingOutage
+    ? rawMessage
+    : isServerError
+      ? (DEFAULT_ERROR_MESSAGES[HTTP_STATUS.INTERNAL_SERVER_ERROR] ??
+        'A server error occurred. Please try again shortly.')
+      : rawMessage || DEFAULT_ERROR_MESSAGES[status] || 'An unexpected error occurred.';
 
   const requestId =
     typeof envelope.request_id === 'string'
@@ -152,7 +161,7 @@ export function createApiErrorFromResponse(
   return createApiError({
     message: safeMessage,
     status,
-    code: typeof envelope.code === 'string' ? envelope.code : `HTTP_${status}`,
+    code,
     fieldErrors: isServerError ? undefined : parseValidationDetails(envelope.details),
     details: isServerError ? undefined : envelope.details,
     requestId,

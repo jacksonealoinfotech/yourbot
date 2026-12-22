@@ -31,6 +31,7 @@
   /* Chart series: the same hues stepped for the dark surface */
   --color-chart-1: #338ced;
   --color-chart-2: #e76624;
+  --color-chart-3: #00a888;
 
   --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.25);
   --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.35), 0 1px 2px -1px rgb(0 0 0 / 0.25);

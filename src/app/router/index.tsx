@@ -5,11 +5,15 @@ import { ProtectedRoute } from '@/app/router/ProtectedRoute';
 import { PublicOnlyRoute } from '@/app/router/PublicOnlyRoute';
 import {
   LazyAccountPage,
+  LazyAddDataSourcePage,
   LazyAddWebsitePage,
   LazyAnalyticsTab,
   LazyApiKeysTab,
   LazyBlocksTab,
   LazyConversationsTab,
+  LazyDataSourceDetailPage,
+  LazyDataSourcesPage,
+  LazyDataSourceTablesPage,
   LazyFailuresTab,
   LazyForbiddenPage,
   LazyLoginPage,
@@ -17,6 +21,7 @@ import {
   LazyPlaygroundTab,
   LazyRegisterPage,
   LazyWebsiteContactsTab,
+  LazyWebsiteDatabasesTab,
   LazyWebsiteDetailPage,
   LazyWebsiteIndexingTab,
   LazyWebsiteOverviewTab,
@@ -117,6 +122,10 @@ const appRoutes: RouteObject[] = [
               { path: WEBSITE_TABS.ANALYTICS, element: withTabBoundary(<LazyAnalyticsTab />) },
               { path: WEBSITE_TABS.FAILURES, element: withTabBoundary(<LazyFailuresTab />) },
               { path: WEBSITE_TABS.BLOCKS, element: withTabBoundary(<LazyBlocksTab />) },
+              {
+                path: WEBSITE_TABS.DATABASES,
+                element: withTabBoundary(<LazyWebsiteDatabasesTab />),
+              },
               { path: WEBSITE_TABS.API_KEYS, element: withTabBoundary(<LazyApiKeysTab />) },
               {
                 path: WEBSITE_TABS.SETTINGS,
@@ -124,6 +133,22 @@ const appRoutes: RouteObject[] = [
               },
               { path: '*', element: <Navigate to={WEBSITE_TABS.OVERVIEW} replace /> },
             ],
+          },
+          {
+            path: ROUTES.DATA_SOURCES,
+            element: withRouteBoundary(<LazyDataSourcesPage />),
+          },
+          {
+            path: ROUTES.DATA_SOURCE_NEW,
+            element: withRouteBoundary(<LazyAddDataSourcePage />),
+          },
+          {
+            path: ROUTES.DATA_SOURCE_DETAIL,
+            element: withRouteBoundary(<LazyDataSourceDetailPage />),
+          },
+          {
+            path: ROUTES.DATA_SOURCE_TABLES,
+            element: withRouteBoundary(<LazyDataSourceTablesPage />),
           },
           {
             path: ROUTES.ACCOUNT,
