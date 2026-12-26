@@ -3,6 +3,7 @@ import { Ban } from 'lucide-react';
 import { useState } from 'react';
 
 import { DataTable } from '@/components/data-display/DataTable';
+import { SectionHeader } from '@/components/layout/SectionHeader';
 import { Button } from '@/components/ui/Button';
 import { StatusTag } from '@/components/ui/OverlayAndDisplay';
 import { PAGINATION_DEFAULTS } from '@/constants/app.constants';
@@ -83,21 +84,21 @@ export function BlocksTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-2xl text-sm text-[var(--color-text-secondary)]">
-          The chatbot refuses every request from these visitors and IP addresses. Their refused
-          requests are counted as blocked in Analytics and Failures.
-        </p>
-        <Button
-          variant="primary"
-          icon={<Ban className="h-4 w-4" aria-hidden="true" />}
-          onClick={() => {
-            setDialogOpen(true);
-          }}
-        >
-          Block visitor or IP
-        </Button>
-      </div>
+      <SectionHeader
+        title="Blocked visitors"
+        description="The chatbot refuses every request from these visitors and IP addresses. Their refused requests are counted as blocked in Analytics and Failures."
+        actions={
+          <Button
+            variant="primary"
+            icon={<Ban className="h-4 w-4" aria-hidden="true" />}
+            onClick={() => {
+              setDialogOpen(true);
+            }}
+          >
+            Block visitor or IP
+          </Button>
+        }
+      />
 
       <DataTable<Block>
         rowKey="id"

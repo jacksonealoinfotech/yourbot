@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { DataTable } from '@/components/data-display/DataTable';
+import { SectionHeader } from '@/components/layout/SectionHeader';
 import { PAGINATION_DEFAULTS } from '@/constants/app.constants';
 import { PageDetailDrawer } from '@/features/websites/components/PageDetailDrawer';
 import { PageStatusTag } from '@/features/websites/components/StatusTags';
@@ -50,7 +51,7 @@ export function WebsitePagesTab() {
           onClick={() => {
             setOpenPage(row.id);
           }}
-          className="block max-w-md text-left"
+          className="block max-w-full cursor-pointer text-left sm:max-w-72 2xl:max-w-md"
         >
           <span className="block truncate font-medium text-[var(--color-text-primary)] hover:text-[var(--color-primary)]">
             {row.title ?? row.url}
@@ -101,7 +102,11 @@ export function WebsitePagesTab() {
   ];
 
   return (
-    <>
+    <div className="space-y-4">
+      <SectionHeader
+        title="Pages"
+        description="Every page the crawler found on your website. Open one to see the text your chatbot learned."
+      />
       <DataTable<WebsitePageSummary>
         rowKey="id"
         columns={columns}
@@ -125,6 +130,6 @@ export function WebsitePagesTab() {
           setOpenPage(null);
         }}
       />
-    </>
+    </div>
   );
 }

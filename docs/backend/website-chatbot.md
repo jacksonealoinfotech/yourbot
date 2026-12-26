@@ -28,7 +28,9 @@ for that site stop being served immediately, and a re-crawl re-embeds only the p
 
 | Who | Endpoint | Purpose |
 |---|---|---|
-| anyone | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout` | Accounts; refresh tokens rotate, and reuse detection revokes the whole token family |
+| anyone | `POST /auth/otp/request` `{email}`, then `POST /auth/otp/verify` `{email, code}` | Owner sign-in with an emailed 6-digit code: valid 30 minutes, once, 5 tries. 5 codes per email per hour |
+| admin | `POST /auth/login` `{email, password}` | Admin sign-in. Owners get 403 |
+| anyone | `POST /auth/register` `{email, full_name}`, `/auth/refresh`, `/auth/logout` | Accounts; refresh tokens rotate, and reuse detection revokes the whole token family |
 | owner | `POST/GET /websites`, `GET/PATCH/DELETE /websites/{id}` | Manage sites (quota `MAX_WEBSITES_PER_USER`) |
 | owner | `POST /websites/{id}/refresh` `{full_reindex?}` | Refresh the cache and re-crawl (cooldown `CRAWLER_REFRESH_COOLDOWN_SECONDS`). Returns 202, or 200 with the already-running job |
 | owner | `GET /websites/{id}/status`, `/jobs`, `/pages`, `/contacts`, `GET /indexing-jobs/{id}` | Indexing progress and extracted data |
@@ -37,6 +39,11 @@ for that site stop being served immediately, and a re-crawl re-embeds only the p
 | owner | `GET /websites/{id}/chatbot/health` | Is the chatbot working right now? `status` ok, degraded or down, plus checks (knowledge, suspension, search index, AI and embedding models, API keys, databases, last 24 h failures), each with a fix hint |
 | owner | `POST /websites/{id}/chat/test` `{message}` | Ask a test question and see how the answer was built: retrieved passages with scores, which reached the model and were cited, raw model output, whether validation removed anything, timings and a plain-language explanation. Nothing is saved, cached or counted; 20 per minute |
 | owner | `GET /websites/{id}/conversations[/{cid}[/messages]]`, `DELETE …/{cid}` | Read and delete visitor conversations |
+| owner | `GET /websites/{id}/unanswered-questions?status=open`, `PATCH/DELETE …/{qid}` | Questions the chatbot could not answer, with counts; ignore or delete them. See §5c |
+| owner | `POST /websites/{id}/unanswered-questions/{qid}/answer` `{answer, mode?, similar_questions?}` | Teach the chatbot what to reply to that question and similar ones |
+| owner | `GET/POST /websites/{id}/trained-answers`, `PATCH/DELETE …/{aid}` | Manage taught answers, or add one before anyone asks |
+| owner | `GET/PUT /websites/{id}/chat-rules` `{rules: [...], hidden_contacts?: ["phone"]}` | Rules for how the chatbot replies and what it must not reveal. See §5d |
+| owner | `GET/PUT /websites/{id}/starter-questions` `{questions: [...]}` | Up to 4 questions (120 characters each) visitors can click when the chat opens. `[]` shows none, `null` restores the defaults |
 | owner | `GET /websites/{id}/analytics?days=30` | API calls, unique visitors and IPs, answered vs no-answer, blocked, rate-limited, errors, cache hits, latency, daily trend |
 | owner | `GET /websites/{id}/analytics/visitors` | Visitors ranked by request count ("who hit it the most") |
 | owner | `GET/POST /websites/{id}/blocks`, `DELETE …/{block_id}` | Block or unblock a visitor ID or an IP address |
@@ -49,7 +56,8 @@ for that site stop being served immediately, and a re-crawl re-embeds only the p
 | widget | `POST /public/chat`, `POST /public/chat/stream` | Ask. Body: `{message, visitor_id, conversation_id?}` |
 | widget | `GET /public/chat/conversations/{cid}/messages?visitor_id=` | A visitor's own history |
 | admin | `GET /admin/overview`, `/admin/usage` | Platform KPIs and usage |
-| admin | `GET /admin/users`, `PATCH /admin/users/{id}/status` | Accounts with site and request counts. Disabling an account kills its sessions and API access |
+| admin | `GET /admin/users`, `PATCH /admin/users/{id}/status` | Accounts with site and request counts. `{is_active: false}` blocks a user: it ends their sessions and stops their chatbots; `true` unblocks |
+| admin | `DELETE /admin/users/{id}` | Delete a user with their websites, API keys, search data, visitor conversations, uploads and database credentials. Cannot be undone; the email can register again. Usage events stay until they expire. If it fails partway the user stays blocked: repeat the call |
 | admin | `GET /admin/websites`, `/admin/websites/top`, `PATCH /admin/websites/{id}/suspension` | Every site, the busiest bots, and suspend or reinstate |
 | admin | `GET /admin/jobs?status=` | Indexing queue across tenants |
 | admin | `GET /admin/data-sources?status=&owner_id=` | Every owner's databases and uploads, with sync status and errors (never credentials) |
@@ -75,10 +83,18 @@ fails it emits `error` (`{code, message}`) instead. Clients must replace the str
 * sets all server and model text with `textContent`, never with `innerHTML`;
 * re-checks every action URL against the `https` / `http` / `tel` / `mailto` schemes before rendering it;
 * keeps an anonymous `visitor_id` in `localStorage` and the conversation ID in `sessionStorage`;
-* streams answers over `fetch` and SSE.
+* streams answers over `fetch` and SSE, and renders a small Markdown subset as DOM nodes;
+* restores the conversation when the visitor moves to another page in the same tab;
+* uses the website's own font, fills the screen on phones, and works with keyboard and screen readers.
 
-Optional attributes are `data-title`, `data-color` (a hex colour), `data-position` (`left`/`right`)
-and `data-api-base`.
+| Optional attribute | Effect |
+|---|---|
+| `data-title` | Name in the header (default: the website's name) |
+| `data-greeting` | Welcome headline (default: "Hi, how can we help?") |
+| `data-color` | Brand colour as hex. Text on it switches between white and dark to stay readable |
+| `data-theme` | `light` (default), `dark`, or `auto` to follow the visitor's device |
+| `data-position` | `right` (default) or `left` |
+| `data-api-base` | API address, when it differs from the script's |
 
 Public endpoints send `Access-Control-Allow-Origin: *` without credentials, so any site can call
 them. A key with `allowed_origins` is still rejected (403) from any other origin. This is a
@@ -193,6 +209,46 @@ linked websites' answer caches. In the prompt, database records are labelled `D1
 (`error_message` says why, e.g. wrong password, SSL mismatch, table removed). Wrong credentials
 or unreadable files fail immediately; temporary problems (embedding service down) are retried.
 
+## 5c. Unanswered questions and trained answers
+
+When the chatbot replies that it does not know, the question is stored in `unanswered_questions`:
+one row per distinct question, with `times_asked`, the bot's reply and the visitor's previous
+message. Greetings and gibberish are not logged, and neither is `POST /chat/test`.
+
+The owner answers it with a `mode`:
+
+- `exact` (default): `answer` is sent word for word.
+- `guide`: `answer` is an instruction the AI follows, e.g. "Say pricing depends on scope and ask
+  for their requirements".
+
+How a taught answer is found:
+
+1. A message identical to an example question (ignoring case, spacing and final punctuation) gets
+   an `exact` answer immediately, without the AI model.
+2. Otherwise the nearest example questions (`TRAINED_ANSWER_MIN_SCORE`, at most
+   `TRAINED_ANSWER_MAX_CANDIDATES` answers) go to the model, which picks the one that asks the same
+   thing, or none. For `exact` answers the backend then inserts the owner's text itself. While
+   streaming, `delta` may show the model's wording; `final.answer` is authoritative.
+
+`metadata.trained_answer_id` tells which taught answer a reply used. Saving or deleting one clears
+the website's cached replies. If an answered question fails again, or its answer is deleted, it
+returns to `open`.
+
+## 5d. Chat rules
+
+Up to 20 plain-language rules per website (500 characters each), e.g. "Do not talk about payment
+details" or "Always answer formally". `PUT` replaces the whole list and clears cached replies.
+Rules are added to the model's instructions; they cannot switch off the built-in safety rules. When
+one stops an answer, the visitor gets a polite refusal, without sources, and the question is not
+logged as unanswered. `exact` trained answers are sent as written, whatever the rules say.
+
+`hidden_contacts` (`phone`, `whatsapp`, `email`) is enforced in code: those values are removed from
+the pages, history and contact list before the model sees them. If phone and WhatsApp share one
+number, hide both.
+
+Written rules guide the AI model; they are not access control, and a model can still slip. Information that must never leak should not
+be in the indexed pages or linked data sources at all.
+
 ## 5. Data
 
 ### MongoDB collections
@@ -208,6 +264,8 @@ or unreadable files fail immediately; temporary problems (embedding service down
 | `conversations`, `messages` | Widget and playground chats, with sources and actions embedded | unique `(conversation_id, sequence)` |
 | `usage_events` | One row per public API call: status, visitor, IP, origin, latency, cache hit; for failures also `failure_reason`, `http_status`, `failure_detail` | TTL `USAGE_EVENT_RETENTION_DAYS`; partial indexes on failures |
 | `visitor_blocks` | Blocked visitor IDs and IPs per site | unique `(website_id, type, value)` |
+| `unanswered_questions` | Questions the chatbot could not answer: status, count, last reply | unique `(website_id, question_key)` |
+| `trained_answers` | Owner-written answers with their example questions (authoritative; Qdrant holds only question vectors, `source_type="answer"`) | `(website_id, question_keys)` |
 | `data_sources` | Owner databases/uploads: kind, linked `website_ids`, chosen datasets, encrypted `secret`, sync status and lease (it is its own sync queue) | indexes on owner, `website_ids`, sync claim |
 
 ### Qdrant

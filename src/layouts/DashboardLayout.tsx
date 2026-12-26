@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 
+import { preloadRoute } from '@/app/router/routes';
 import { BrandMark } from '@/assets/icons/BrandMark';
 import { RealtimeStatusIndicator } from '@/components/common/RealtimeStatusIndicator';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
@@ -47,55 +48,84 @@ function SidebarContent({
     <div className="flex h-full flex-col">
       <div
         className={cn(
-          'flex h-16 items-center border-b border-[var(--color-border)] px-4',
-          collapsed ? 'justify-center' : 'gap-2.5',
+          'flex h-16 shrink-0 items-center px-4',
+          collapsed ? 'justify-center' : 'gap-3 px-5',
         )}
       >
-        <BrandMark size={30} />
+        <BrandMark size={30} className="shrink-0 drop-shadow-sm" />
         {!collapsed ? (
-          <span className="truncate text-sm font-semibold tracking-tight text-[var(--color-text-primary)]">
-            {appConfig.name}
-          </span>
+          <div className="min-w-0 leading-tight">
+            <span className="block truncate text-sm font-semibold tracking-tight text-[var(--color-text-primary)]">
+              {appConfig.name}
+            </span>
+          </div>
         ) : null}
       </div>
 
-      <nav aria-label="Sidebar navigation" className="flex-1 space-y-1 p-3">
-        {visibleItems.map((item) => {
-          const link = (
-            <NavLink
-              key={item.key}
-              to={item.path}
-              end={item.end ?? false}
-              onClick={onNavigate}
-              className={({ isActive }) =>
-                cn(
-                  'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium no-underline transition-colors',
-                  collapsed ? 'justify-center px-2' : '',
-                  isActive
-                    ? 'bg-[var(--color-primary-subtle)] text-[var(--color-primary)]'
-                    : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-muted)] hover:text-[var(--color-text-primary)]',
-                )
-              }
-            >
-              <span className="shrink-0">{item.icon}</span>
-              {!collapsed ? <span className="truncate">{item.label}</span> : null}
-            </NavLink>
-          );
+      <nav aria-label="Sidebar navigation" className="flex-1 overflow-y-auto px-3 pt-3">
+        <div className="space-y-0.5">
+          {visibleItems.map((item) => {
+            const prefetch = () => {
+              preloadRoute(item.path);
+            };
+            const link = (
+              <NavLink
+                key={item.key}
+                to={item.path}
+                end={item.end ?? false}
+                onClick={onNavigate}
+                onMouseEnter={prefetch}
+                onFocus={prefetch}
+                className={({ isActive }) =>
+                  cn(
+                    'group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium no-underline transition-colors duration-150',
+                    collapsed ? 'justify-center px-2 py-2.5' : '',
+                    isActive
+                      ? 'bg-[var(--color-primary-subtle)] text-[var(--color-text-primary)]'
+                      : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-muted)] hover:text-[var(--color-text-primary)]',
+                  )
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    {isActive ? (
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-1/2 left-0 h-5 w-[3px] -translate-x-3 -translate-y-1/2 rounded-r-full bg-[var(--color-primary)]"
+                      />
+                    ) : null}
+                    <span
+                      className={cn(
+                        'shrink-0 transition-colors',
+                        isActive
+                          ? 'text-[var(--color-primary)]'
+                          : 'text-[var(--color-text-muted)] group-hover:text-[var(--color-text-primary)]',
+                      )}
+                    >
+                      {item.icon}
+                    </span>
+                    {!collapsed ? <span className="truncate">{item.label}</span> : null}
+                  </>
+                )}
+              </NavLink>
+            );
 
-          return collapsed ? (
-            <Tooltip key={item.key} title={item.label} placement="right">
-              {link}
-            </Tooltip>
-          ) : (
-            link
-          );
-        })}
+            return collapsed ? (
+              <Tooltip key={item.key} title={item.label} placement="right">
+                {link}
+              </Tooltip>
+            ) : (
+              link
+            );
+          })}
+        </div>
       </nav>
 
-      {!collapsed ? (
-        <div className="border-t border-[var(--color-border)] px-4 py-3 text-xs text-[var(--color-text-muted)]">
-          Environment: <span className="font-medium capitalize">{appConfig.environment}</span>
-        </div>
+      {/* Build details help while developing; customers never need them. */}
+      {!collapsed && !appConfig.isProd ? (
+        <p className="px-6 py-4 text-xs text-[var(--color-text-muted)]">
+          <span className="capitalize">{appConfig.environment}</span> · v{appConfig.version}
+        </p>
       ) : null}
     </div>
   );
@@ -163,7 +193,7 @@ export function DashboardLayout({
       <aside
         aria-label="Primary sidebar"
         className={cn(
-          'hidden shrink-0 border-r border-[var(--color-border)] bg-[var(--color-bg-surface)] transition-[width] duration-200 lg:block',
+          'hidden shrink-0 border-r border-[var(--color-border)] bg-[var(--color-bg-sidebar)] transition-[width] duration-200 ease-[var(--ease-out)] lg:block',
           collapsed ? 'w-[var(--sidebar-collapsed-width)]' : 'w-[var(--sidebar-width)]',
         )}
       >
@@ -179,7 +209,7 @@ export function DashboardLayout({
         onClose={() => {
           setMobileNavOpen(false);
         }}
-        size={260}
+        size={272}
         styles={{ body: { padding: 0 }, header: { display: 'none' } }}
       >
         <SidebarContent
@@ -194,7 +224,7 @@ export function DashboardLayout({
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-[var(--z-sticky)] flex h-16 items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-bg-surface)]/95 px-4 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-[var(--z-sticky)] flex h-16 items-center justify-between border-b border-[var(--color-border)] bg-[color-mix(in_srgb,var(--color-bg-canvas)_78%,transparent)] px-4 backdrop-blur-xl backdrop-saturate-150 sm:px-6">
           <div className="flex items-center gap-2">
             <Button
               variant="ghost"
@@ -238,12 +268,12 @@ export function DashboardLayout({
               <button
                 type="button"
                 aria-label="Open user account menu"
-                className="flex cursor-pointer items-center gap-2 rounded-lg border border-transparent px-2 py-1 text-left transition-colors hover:border-[var(--color-border)] hover:bg-[var(--color-bg-muted)]"
+                className="flex cursor-pointer items-center gap-2.5 rounded-full border border-transparent py-1 pr-2.5 pl-1 text-left transition-colors hover:border-[var(--color-border)] hover:bg-[var(--color-bg-surface)] hover:shadow-[var(--shadow-xs)]"
               >
                 <Avatar
                   size={32}
                   icon={!user ? <UserIcon className="h-4 w-4" /> : undefined}
-                  className="bg-[var(--color-primary)] text-xs font-semibold text-white"
+                  className="bg-gradient-to-br from-[#7474ec] to-[#4f46c8] text-xs font-semibold text-white shadow-[var(--shadow-brand)]"
                 >
                   {initials}
                 </Avatar>
@@ -268,13 +298,8 @@ export function DashboardLayout({
           <Outlet />
         </main>
 
-        <footer className="border-t border-[var(--color-border)] bg-[var(--color-bg-surface)] px-6 py-3 text-xs text-[var(--color-text-muted)]">
-          <div className="flex flex-col items-center justify-between gap-2 sm:flex-row">
-            <span>
-              &copy; {CURRENT_YEAR} {appConfig.name}
-            </span>
-            <span>v{appConfig.version}</span>
-          </div>
+        <footer className="px-6 py-4 text-center text-xs text-[var(--color-text-muted)]">
+          &copy; {CURRENT_YEAR} {appConfig.name}
         </footer>
       </div>
     </div>

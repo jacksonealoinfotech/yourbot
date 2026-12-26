@@ -45,6 +45,9 @@ let website: Website;
 beforeEach(() => {
   website = mockWebsite();
   server.use(
+    http.get(api(API_ENDPOINTS.WEBSITES.STARTER_QUESTIONS(WEBSITE_ID)), () =>
+      HttpResponse.json({ questions: ['What do you offer?'], is_default: true }),
+    ),
     http.get(api(API_ENDPOINTS.WEBSITES.BY_ID(WEBSITE_ID)), () => HttpResponse.json(website)),
     http.get(api(API_ENDPOINTS.WEBSITES.STATUS(WEBSITE_ID)), () =>
       HttpResponse.json(

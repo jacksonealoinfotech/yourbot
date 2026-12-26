@@ -1,17 +1,19 @@
 import { Alert } from 'antd';
-import { KeyRound, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
+import { SectionHeader } from '@/components/layout/SectionHeader';
 import { Button } from '@/components/ui/Button';
 import { PAGINATION_DEFAULTS } from '@/constants/app.constants';
+import { WEBSITE_TABS, websitePath } from '@/constants/route.constants';
 import { ApiKeyFormModal } from '@/features/api-keys/components/ApiKeyFormModal';
 import {
   type ApiKeySecret,
   ApiKeySecretModal,
 } from '@/features/api-keys/components/ApiKeySecretModal';
 import { ApiKeysTable } from '@/features/api-keys/components/ApiKeysTable';
-import { EmbedGuide } from '@/features/api-keys/components/EmbedGuide';
 import {
   useApiKeysQuery,
   useRevokeApiKeyMutation,
@@ -19,31 +21,14 @@ import {
   useToggleApiKeyMutation,
 } from '@/features/api-keys/hooks/useApiKeys';
 import type { ApiKey, ApiKeyCreatedResponse } from '@/features/api-keys/types/api-key.types';
-import { sortApiKeys } from '@/features/api-keys/utils/api-key.utils';
+import { creationBlockedReason, sortApiKeys } from '@/features/api-keys/utils/api-key.utils';
 import { useWebsiteDetailContext } from '@/features/websites/pages/websiteDetailContext';
-import type { Website } from '@/features/websites/types/website.types';
-import { isWebsiteChatReady, WEBSITE_STATUS_META } from '@/features/websites/utils/website.utils';
 import { getSafeErrorMessage, normalizeApiError } from '@/utils/error.utils';
 import { paginateLocally } from '@/utils/pagination.utils';
-
-/** Why new keys cannot be created yet, or `null` when they can. */
-function creationBlockedReason(website: Website): string | null {
-  if (website.is_suspended) {
-    return 'This website is suspended, so new keys cannot be created.';
-  }
-  if (!isWebsiteChatReady(website)) {
-    const status = WEBSITE_STATUS_META[website.status].label.toLowerCase();
-    return website.status === 'failed'
-      ? 'Indexing failed, so the chatbot has nothing to answer from. Refresh the website, then create a key once it is ready.'
-      : `The chatbot can be installed once indexing finishes (current status: ${status}). You can create a key as soon as it is ready.`;
-  }
-  return null;
-}
 
 function toSecret(result: ApiKeyCreatedResponse, rotated: boolean): ApiKeySecret {
   return {
     apiKey: result.api_key,
-    embedSnippet: result.embed_snippet,
     rotated,
   };
 }
@@ -124,22 +109,24 @@ export function ApiKeysTab() {
         <Alert type="info" showIcon title="Not ready for keys yet" description={blockedReason} />
       ) : null}
 
-      <section aria-labelledby="api-keys-heading" className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2
-              id="api-keys-heading"
-              className="flex items-center gap-2 text-base font-semibold text-[var(--color-text-primary)]"
-            >
-              <KeyRound className="h-4 w-4" aria-hidden="true" />
-              API keys
-            </h2>
-            <p className="text-sm text-[var(--color-text-secondary)]">
-              Each key connects the chat widget on your website to this chatbot.
-            </p>
-          </div>
-          {createButton}
-        </div>
+      <section aria-label="API keys" className="space-y-4">
+        <SectionHeader
+          title="API keys"
+          description={
+            <>
+              Each key connects the chat widget on your website to this chatbot. To get the code to
+              paste, open{' '}
+              <Link
+                to={websitePath(website.id, WEBSITE_TABS.INSTALL)}
+                className="font-medium text-[var(--color-primary)] hover:underline"
+              >
+                Install
+              </Link>
+              .
+            </>
+          }
+          actions={createButton}
+        />
 
         <ApiKeysTable
           keys={keys.items}
@@ -170,8 +157,6 @@ export function ApiKeysTab() {
           emptyAction={blockedReason ? undefined : createButton}
         />
       </section>
-
-      <EmbedGuide />
 
       <ApiKeyFormModal
         websiteId={website.id}

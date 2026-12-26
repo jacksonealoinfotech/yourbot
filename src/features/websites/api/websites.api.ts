@@ -3,6 +3,8 @@ import type {
   IndexingJob,
   RefreshRequest,
   RefreshResult,
+  StarterQuestions,
+  StarterQuestionsUpdate,
   Website,
   WebsiteContact,
   WebsiteCreate,
@@ -96,6 +98,24 @@ export const websitesApi = {
   async contacts(websiteId: string): Promise<WebsiteContact[]> {
     const response = await apiClient.get<WebsiteContact[]>(
       API_ENDPOINTS.WEBSITES.CONTACTS(websiteId),
+    );
+    return response.data;
+  },
+
+  async starterQuestions(websiteId: string): Promise<StarterQuestions> {
+    const response = await apiClient.get<StarterQuestions>(
+      API_ENDPOINTS.WEBSITES.STARTER_QUESTIONS(websiteId),
+    );
+    return response.data;
+  },
+
+  async updateStarterQuestions(
+    websiteId: string,
+    payload: StarterQuestionsUpdate,
+  ): Promise<StarterQuestions> {
+    const response = await apiClient.put<StarterQuestions>(
+      API_ENDPOINTS.WEBSITES.STARTER_QUESTIONS(websiteId),
+      payload,
     );
     return response.data;
   },

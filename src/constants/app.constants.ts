@@ -1,6 +1,7 @@
 export const APP_STORAGE_KEYS = {
   THEME: 'chatbot_user_theme',
   SIDEBAR_COLLAPSED: 'chatbot_user_sidebar_collapsed',
+  WIDGET_APPEARANCE: 'chatbot_user_widget_appearance',
 } as const;
 
 /** Backend pagination: `page` starts at 1, `page_size` is 1-100 (default 20). */

@@ -7,8 +7,8 @@ import type { AuthUser, TokenResponse } from '@/types';
 
 export const baseUrl = appConfig.api.baseUrl;
 
-/** Password the mocked backend accepts. Test-only value. */
-export const MOCK_PASSWORD = 'correct-password';
+/** Login code the mocked backend accepts. Test-only value. */
+export const MOCK_CODE = '123456';
 
 export function mockUser(overrides: Partial<AuthUser> = {}): AuthUser {
   return {
@@ -55,13 +55,17 @@ export function errorEnvelope(
 
 /** Mirrors the backend auth contract (`docs/backend/openapi.json`). */
 export const handlers = [
-  http.post(`${baseUrl}${API_ENDPOINTS.AUTH.LOGIN}`, async ({ request }) => {
-    const body = (await request.json()) as { email?: string; password?: string };
-    if (body.password !== MOCK_PASSWORD) {
+  http.post(`${baseUrl}${API_ENDPOINTS.AUTH.OTP_REQUEST}`, () =>
+    HttpResponse.json({ message: 'If the account exists, a code was sent.', expires_in: 600 }),
+  ),
+
+  http.post(`${baseUrl}${API_ENDPOINTS.AUTH.OTP_VERIFY}`, async ({ request }) => {
+    const body = (await request.json()) as { email?: string; code?: string };
+    if (body.code !== MOCK_CODE) {
       return errorEnvelope(
         HTTP_STATUS.UNAUTHORIZED,
         'AUTHENTICATION_FAILED',
-        'Invalid email or password.',
+        'Invalid or expired code.',
       );
     }
     return HttpResponse.json(mockTokens());
@@ -87,4 +91,9 @@ export const handlers = [
     }
     return HttpResponse.json(mockUser());
   }),
+
+  // Read by the playground's empty state; tests about the questions override it.
+  http.get(`${baseUrl}/websites/:websiteId/starter-questions`, () =>
+    HttpResponse.json({ questions: [], is_default: false }),
+  ),
 ];

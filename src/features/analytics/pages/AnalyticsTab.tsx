@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { DailyTrendChart } from '@/components/charts/DailyTrendChart';
 import { ErrorState } from '@/components/feedback/ErrorState';
+import { SectionHeader } from '@/components/layout/SectionHeader';
 import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/OverlayAndDisplay';
 import { PeriodSelect } from '@/features/analytics/components/PeriodSelect';
@@ -29,13 +30,11 @@ export function AnalyticsTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-2xl text-sm text-[var(--color-text-secondary)]">
-          Chatbot requests from visitors on your website. Your own playground tests are not counted.
-          Updates live.
-        </p>
-        <PeriodSelect value={days} onChange={setDays} />
-      </div>
+      <SectionHeader
+        title="Analytics"
+        description="Chatbot requests from visitors on your website. Your own playground tests are not counted. Updates live."
+        actions={<PeriodSelect value={days} onChange={setDays} />}
+      />
 
       {summaryQuery.isPending ? (
         <Skeleton paragraph={{ rows: 6 }} />

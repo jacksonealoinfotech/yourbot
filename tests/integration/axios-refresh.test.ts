@@ -178,16 +178,16 @@ describe('axios single-flight token refresh', () => {
     unregister();
   });
 
-  it('does not refresh on a 401 from change-password (wrong current password)', async () => {
+  it('does not refresh on a 401 from a wrong login code', async () => {
     let refreshCount = 0;
     signInWith('fresh-access', 'refresh-current');
 
     server.use(
-      http.post(`${baseUrl}${API_ENDPOINTS.AUTH.CHANGE_PASSWORD}`, () =>
+      http.post(`${baseUrl}${API_ENDPOINTS.AUTH.OTP_VERIFY}`, () =>
         errorEnvelope(
           HTTP_STATUS.UNAUTHORIZED,
           'AUTHENTICATION_FAILED',
-          'Current password is incorrect.',
+          'Invalid or expired code.',
         ),
       ),
       http.post(`${baseUrl}${API_ENDPOINTS.AUTH.REFRESH}`, () => {
@@ -197,11 +197,11 @@ describe('axios single-flight token refresh', () => {
     );
 
     await expect(
-      apiClient.post(API_ENDPOINTS.AUTH.CHANGE_PASSWORD, {
-        current_password: 'wrong',
-        new_password: 'new-password',
+      apiClient.post(API_ENDPOINTS.AUTH.OTP_VERIFY, {
+        email: 'a@b.co',
+        code: '000000',
       }),
-    ).rejects.toMatchObject({ message: 'Current password is incorrect.' });
+    ).rejects.toMatchObject({ message: 'Invalid or expired code.' });
     expect(refreshCount).toBe(0);
     expect(tokenService.getRefreshToken()).toBe('refresh-current');
   });
@@ -211,13 +211,13 @@ describe('axios single-flight token refresh', () => {
     let loginAuthorization: string | null = 'unset';
 
     server.use(
-      http.post(`${baseUrl}${API_ENDPOINTS.AUTH.LOGIN}`, ({ request }) => {
+      http.post(`${baseUrl}${API_ENDPOINTS.AUTH.OTP_VERIFY}`, ({ request }) => {
         loginAuthorization = request.headers.get('Authorization');
         return HttpResponse.json({});
       }),
     );
 
-    await apiClient.post(API_ENDPOINTS.AUTH.LOGIN, { email: 'a@b.co', password: 'x' });
+    await apiClient.post(API_ENDPOINTS.AUTH.OTP_VERIFY, { email: 'a@b.co', code: '123456' });
     expect(loginAuthorization).toBeNull();
   });
 

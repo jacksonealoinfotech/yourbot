@@ -1,5 +1,6 @@
 export const ROUTES = {
   HOME: '/',
+  DASHBOARD: '/dashboard',
   LOGIN: '/login',
   REGISTER: '/register',
   WEBSITES: '/websites',
@@ -17,7 +18,7 @@ export const ROUTES = {
 export type AppRoutePath = (typeof ROUTES)[keyof typeof ROUTES];
 
 /** Where a signed-in user lands by default (after sign-in, or when opening `/`). */
-export const DEFAULT_AUTHENTICATED_ROUTE: string = ROUTES.WEBSITES;
+export const DEFAULT_AUTHENTICATED_ROUTE: string = ROUTES.DASHBOARD;
 
 /** Sections of the website detail screen; each is a nested route `/websites/:id/<tab>`. */
 export const WEBSITE_TABS = {
@@ -26,6 +27,9 @@ export const WEBSITE_TABS = {
   PAGES: 'pages',
   CONTACTS: 'contacts',
   PLAYGROUND: 'playground',
+  BEHAVIOR: 'behavior',
+  TRAINING: 'training',
+  INSTALL: 'install',
   CONVERSATIONS: 'conversations',
   ANALYTICS: 'analytics',
   FAILURES: 'failures',

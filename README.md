@@ -1,7 +1,7 @@
 # Website AI Chatbot — User panel
 
 The signed-in panel of the Website AI Chatbot platform. A website owner adds their site, watches it
-being crawled and indexed live, creates an API key with a one-line `<script>` embed, tests the
+being crawled and indexed live, creates an API key, tests the
 chatbot in a playground, reads visitor conversations, follows usage analytics, sees why calls failed
 and how to fix them, and blocks abusive visitors.
 
@@ -11,20 +11,24 @@ The backend (FastAPI, separate repository) is the source of truth. Its contract 
 
 ## Features
 
-| Area             | What the owner can do                                                                                                                                     |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Account          | Sign up, sign in, sign out, edit the profile, change the password (signs out other sessions)                                                              |
-| Websites         | List, add (with advanced crawl settings), edit settings, delete; **Refresh** re-crawls and clears cached answers, with the cooldown shown as a countdown  |
-| Indexing         | Live progress bar and stage, job history, per-page errors; pages and the contacts the bot may offer                                                       |
-| API keys & embed | Create (key and snippet **shown once**), edit allowed origins, pause, rotate, revoke; installation guide with `data-title`, `data-color`, `data-position` |
-| Playground       | Streamed answers (SSE over POST), action buttons, sources, suggested questions, found-on-website and cached badges                                        |
-| Explain answer   | Playground toggle: one test question with checks, a walkthrough, the answer, retrieved passages (scores, sent to AI, cited), model output and timings     |
-| Chatbot health   | Overview card: working / needs attention / not working, every check with its fix hint and a link to the screen that fixes it; re-checks on live changes   |
-| Data sources     | Connect PostgreSQL, MySQL or MongoDB, or upload a .sqlite/.csv/.json backup; choose tables and columns, link websites, schedule syncs, live sync status   |
-| Conversations    | Visitor chats and playground tests, thread view, delete                                                                                                   |
-| Analytics        | Usage tiles, daily requests and visitors chart (with a table view), top visitors with block / unblock                                                     |
-| Failures         | Failure rate, daily failures, one card per reason with what to do (reasons the owner can fix first), filterable table of failed calls with block actions  |
-| Blocked          | Block a visitor ID or IP address, unblock                                                                                                                 |
+| Area            | What the owner can do                                                                                                                                                  |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Account         | Sign up, sign in with a 6-digit code sent by email (no password), sign out, edit the profile                                                                           |
+| Websites        | List, add (with advanced crawl settings), edit settings, delete; **Refresh** re-crawls and clears cached answers, with the cooldown shown as a countdown               |
+| Behavior        | Reply rules in plain language, contact details the chatbot must not share, and up to 4 starter questions                                                               |
+| Dashboard       | Setup checklist until the chat is live, status, usage, recent conversations and questions the chatbot could not answer                                                 |
+| Improve answers | Unanswered questions to answer or ignore, and the answers you taught                                                                                                   |
+| Install         | Name, welcome message, color, theme and position with a preview; the code to paste, steps per website builder, and a check that it works. The look is part of the code |
+| Indexing        | Live progress bar and stage, job history, per-page errors; pages and the contacts the bot may offer                                                                    |
+| API keys        | Create (key **shown once**), edit allowed origins, pause, rotate, revoke                                                                                               |
+| Playground      | Streamed answers (SSE over POST), action buttons, sources, suggested questions, found-on-website and cached badges                                                     |
+| Explain answer  | Playground toggle: one test question with checks, a walkthrough, the answer, retrieved passages (scores, sent to AI, cited), model output and timings                  |
+| Chatbot health  | Overview card: working / needs attention / not working, every check with its fix hint and a link to the screen that fixes it; re-checks on live changes                |
+| Data sources    | Connect PostgreSQL, MySQL or MongoDB, or upload a .sqlite/.csv/.json backup; choose tables and columns, link websites, schedule syncs, live sync status                |
+| Conversations   | Visitor chats and playground tests, thread view, delete                                                                                                                |
+| Analytics       | Usage tiles, daily requests and visitors chart (with a table view), top visitors with block / unblock                                                                  |
+| Failures        | Failure rate, daily failures, one card per reason with what to do (reasons the owner can fix first), filterable table of failed calls with block actions               |
+| Blocked         | Block a visitor ID or IP address, unblock                                                                                                                              |
 
 Everything updates live over one WebSocket per session; a small indicator in the header shows
 whether it is live or reconnecting (screens fall back to polling while it is down).
@@ -33,7 +37,7 @@ whether it is live or reconnecting (screens fall back to polling while it is dow
 
 - **Core:** React 19, TypeScript (strict mode), Vite
 - **Routing:** React Router DOM v7 (lazy-loaded routes, route guards)
-- **UI & Styling:** Ant Design v6 + Tailwind CSS v4 (synchronized design tokens, light/dark themes), Lucide icons, Motion
+- **UI & Styling:** Ant Design v6 + Tailwind CSS v4 (synchronized design tokens, light/dark themes), Lucide icons, CSS animations
 - **State Management:** TanStack Query v5 (server state) + Zustand v5 (minimal client/UI state)
 - **Networking & Validation:** Axios (interceptors, single-flight token refresh, error normalization), `fetch` streaming for SSE, native WebSocket, React Hook Form, Zod v4, DOMPurify, Day.js, Sonner
 - **Data Visualization:** Recharts
@@ -133,7 +137,7 @@ src/
 ├── components/   # Reusable, feature-agnostic UI, form, feedback, layout, and data-display primitives
 ├── config/       # Validated environment config, app config, query defaults, navigation config
 ├── constants/    # Centralized route paths, API endpoints, storage keys, roles, and permissions
-├── features/     # Domain modules: auth, account, websites, api-keys, chat, analytics, failures, blocks
+├── features/     # Domain modules: auth, account, websites, api-keys, chat, analytics, failures, blocks, dashboard, install, training
 ├── hooks/        # Shared reusable React hooks
 ├── layouts/      # Feature-independent page shells (MainLayout, AuthLayout, DashboardLayout, MinimalLayout)
 ├── lib/          # Configured third-party singletons (axios, query-client, cn utility)

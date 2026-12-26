@@ -1,6 +1,8 @@
-import { ConfigProvider, theme as antdTheme } from 'antd';
+import { StyleProvider } from '@ant-design/cssinjs';
+import { ConfigProvider } from 'antd';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 
+import { buildThemeConfig } from '@/config/theme.tokens';
 import { getSystemTheme, useThemeMode } from '@/stores/theme.store';
 import type { ResolvedTheme } from '@/types';
 
@@ -35,24 +37,16 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     root.setAttribute('data-theme', resolvedTheme);
     root.classList.toggle('dark', resolvedTheme === 'dark');
     root.style.colorScheme = resolvedTheme;
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', resolvedTheme === 'dark' ? '#09090b' : '#fafafa');
   }, [resolvedTheme]);
 
-  const themeConfig = useMemo(
-    () => ({
-      algorithm: resolvedTheme === 'dark' ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
-      token: {
-        colorPrimary: resolvedTheme === 'dark' ? '#3b82f6' : '#1677ff',
-        colorBgContainer: resolvedTheme === 'dark' ? '#111827' : '#ffffff',
-        colorBgElevated: resolvedTheme === 'dark' ? '#1e293b' : '#ffffff',
-        colorBgLayout: resolvedTheme === 'dark' ? '#0b1120' : '#f8fafc',
-        colorBorder: resolvedTheme === 'dark' ? '#1e293b' : '#e2e8f0',
-        borderRadius: 8,
-        fontFamily:
-          "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
-      },
-    }),
-    [resolvedTheme],
-  );
+  const themeConfig = useMemo(() => buildThemeConfig(resolvedTheme), [resolvedTheme]);
 
-  return <ConfigProvider theme={themeConfig}>{children}</ConfigProvider>;
+  return (
+    <StyleProvider layer>
+      <ConfigProvider theme={themeConfig}>{children}</ConfigProvider>
+    </StyleProvider>
+  );
 }

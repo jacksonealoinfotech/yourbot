@@ -1,10 +1,10 @@
 export const API_ENDPOINTS = {
   AUTH: {
-    LOGIN: '/auth/login',
+    OTP_REQUEST: '/auth/otp/request',
+    OTP_VERIFY: '/auth/otp/verify',
     REGISTER: '/auth/register',
     LOGOUT: '/auth/logout',
     REFRESH: '/auth/refresh',
-    CHANGE_PASSWORD: '/auth/change-password',
   },
   USERS: {
     ME: '/users/me',
@@ -20,6 +20,8 @@ export const API_ENDPOINTS = {
       `/websites/${encodeURIComponent(websiteId)}/pages/${encodeURIComponent(pageId)}`,
     CONTACTS: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/contacts`,
     HEALTH: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/chatbot/health`,
+    STARTER_QUESTIONS: (websiteId: string) =>
+      `/websites/${encodeURIComponent(websiteId)}/starter-questions`,
   },
   CHAT: {
     ASK: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/chat`,
@@ -45,6 +47,18 @@ export const API_ENDPOINTS = {
     LIST: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/blocks`,
     BY_ID: (websiteId: string, blockId: string) =>
       `/websites/${encodeURIComponent(websiteId)}/blocks/${encodeURIComponent(blockId)}`,
+  },
+  TRAINING: {
+    UNANSWERED: (websiteId: string) =>
+      `/websites/${encodeURIComponent(websiteId)}/unanswered-questions`,
+    UNANSWERED_BY_ID: (websiteId: string, questionId: string) =>
+      `/websites/${encodeURIComponent(websiteId)}/unanswered-questions/${encodeURIComponent(questionId)}`,
+    ANSWER: (websiteId: string, questionId: string) =>
+      `/websites/${encodeURIComponent(websiteId)}/unanswered-questions/${encodeURIComponent(questionId)}/answer`,
+    TRAINED: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/trained-answers`,
+    TRAINED_BY_ID: (websiteId: string, answerId: string) =>
+      `/websites/${encodeURIComponent(websiteId)}/trained-answers/${encodeURIComponent(answerId)}`,
+    CHAT_RULES: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/chat-rules`,
   },
   API_KEYS: {
     LIST: (websiteId: string) => `/websites/${encodeURIComponent(websiteId)}/api-keys`,

@@ -32,7 +32,9 @@ export function LoadingSpinner({
         size={size}
         indicator={<Loader2 size={iconSize} className="animate-spin text-[var(--color-primary)]" />}
       />
-      {label ? <span className="text-sm font-medium">{label}</span> : null}
+      {label ? (
+        <span className="text-sm font-medium text-[var(--color-text-muted)]">{label}</span>
+      ) : null}
     </output>
   );
 }

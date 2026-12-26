@@ -1,11 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Alert, Tabs } from 'antd';
+import { Alert } from 'antd';
 import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { ExternalLink } from '@/components/common/ExternalLink';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
-import { LoadingSpinner } from '@/components/feedback/LoadingSpinner';
+import { PageSkeleton } from '@/components/feedback/PageSkeleton';
 import { PageContainer, PageHeader } from '@/components/layout';
 import { Button } from '@/components/ui/Button';
 import { WEBSITE_TAB_ITEMS } from '@/config/navigation.config';
@@ -13,6 +13,7 @@ import { HTTP_STATUS } from '@/constants/api.constants';
 import { ROUTES, WEBSITE_TABS, websitePath, type WebsiteTab } from '@/constants/route.constants';
 import { RefreshWebsiteButton } from '@/features/websites/components/RefreshWebsiteButton';
 import { WebsiteStatusTag } from '@/features/websites/components/StatusTags';
+import { WebsiteSectionNav } from '@/features/websites/components/WebsiteSectionNav';
 import {
   useRefetchOnJobFinished,
   useWebsiteQuery,
@@ -25,6 +26,7 @@ import { useRealtimeEvent } from '@/hooks/useRealtimeEvent';
 import { notify } from '@/services/notification.service';
 import { getSafeErrorMessage, isApiError } from '@/utils/error.utils';
 
+const PANEL_ID = 'website-section';
 const TAB_KEYS: ReadonlySet<string> = new Set(WEBSITE_TAB_ITEMS.map((item) => item.key));
 
 function activeTabFromPath(pathname: string): WebsiteTab {
@@ -57,7 +59,7 @@ export function WebsiteDetailPage() {
   });
 
   if (websiteQuery.isPending) {
-    return <LoadingSpinner label="Loading website..." />;
+    return <PageSkeleton variant="dashboard" label="Loading website..." />;
   }
 
   if (websiteQuery.isError) {
@@ -92,6 +94,7 @@ export function WebsiteDetailPage() {
   }
 
   const website = websiteQuery.data;
+  const activeTab = activeTabFromPath(location.pathname);
   const context: WebsiteDetailContext = {
     website,
     latestJob,
@@ -103,6 +106,17 @@ export function WebsiteDetailPage() {
       <PageHeader
         title={website.name}
         breadcrumbs={[{ label: 'Websites', path: ROUTES.WEBSITES }, { label: website.name }]}
+        meta={
+          <>
+            <WebsiteStatusTag website={website} />
+            <ExternalLink
+              href={website.root_url}
+              className="text-[var(--color-text-muted)] hover:text-[var(--color-primary)] hover:underline"
+            >
+              {website.root_url}
+            </ExternalLink>
+          </>
+        }
         actions={
           <RefreshWebsiteButton
             websiteId={website.id}
@@ -113,18 +127,8 @@ export function WebsiteDetailPage() {
             }}
           />
         }
-        className="mb-3"
+        className="mb-6"
       />
-
-      <div className="mb-5 flex flex-wrap items-center gap-3 text-sm">
-        <ExternalLink
-          href={website.root_url}
-          className="text-[var(--color-text-secondary)] hover:text-[var(--color-primary)] hover:underline"
-        >
-          {website.root_url}
-        </ExternalLink>
-        <WebsiteStatusTag website={website} />
-      </div>
 
       {website.is_suspended ? (
         <Alert
@@ -139,15 +143,19 @@ export function WebsiteDetailPage() {
         />
       ) : null}
 
-      <Tabs
-        activeKey={activeTabFromPath(location.pathname)}
-        onChange={(key) => {
-          void navigate(websitePath(website.id, key as WebsiteTab));
-        }}
-        items={WEBSITE_TAB_ITEMS.map((item) => ({ key: item.key, label: item.label }))}
-      />
-
-      <Outlet context={context} />
+      <div className="space-y-6 xl:grid xl:grid-cols-[184px_minmax(0,1fr)] xl:gap-8 xl:space-y-0">
+        <WebsiteSectionNav websiteId={website.id} active={activeTab} panelId={PANEL_ID} />
+        {/* Keyed by section, so each one fades in as it opens. */}
+        <div
+          key={activeTab}
+          id={PANEL_ID}
+          role="tabpanel"
+          aria-label={WEBSITE_TAB_ITEMS.find((item) => item.key === activeTab)?.label}
+          className="animate-fade-up min-w-0"
+        >
+          <Outlet context={context} />
+        </div>
+      </div>
     </PageContainer>
   );
 }

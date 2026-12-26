@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { DataTable } from '@/components/data-display/DataTable';
 import { ErrorState } from '@/components/feedback/ErrorState';
+import { SectionHeader } from '@/components/layout/SectionHeader';
 import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/OverlayAndDisplay';
 import { PAGINATION_DEFAULTS } from '@/constants/app.constants';
@@ -82,6 +83,10 @@ export function WebsiteIndexingTab() {
 
   return (
     <div className="space-y-5">
+      <SectionHeader
+        title="Indexing"
+        description="How your chatbot reads your website. Use Refresh above after you change your content."
+      />
       <Card title="Current job">
         {statusQuery.isPending ? (
           <Skeleton paragraph={{ rows: 3 }} />

@@ -4,9 +4,10 @@ import { tokenService } from '@/services/token.service';
 import type {
   AuthSession,
   AuthUser,
-  LoginRequest,
   MessageResponse,
-  PasswordChangeRequest,
+  OtpLoginRequest,
+  OtpRequest,
+  OtpRequestedResponse,
   RefreshTokenRequest,
   RegisterRequest,
   RegisterResponse,
@@ -14,9 +15,21 @@ import type {
 } from '@/types';
 
 export const authApi = {
-  /** `POST /auth/login` returns tokens only; the profile comes from `GET /users/me`. */
-  async login(credentials: LoginRequest): Promise<AuthSession> {
-    const response = await apiClient.post<TokenResponse>(API_ENDPOINTS.AUTH.LOGIN, credentials);
+  /** Emails a login code, replacing any earlier one. */
+  async requestOtp(payload: OtpRequest): Promise<OtpRequestedResponse> {
+    const response = await apiClient.post<OtpRequestedResponse>(
+      API_ENDPOINTS.AUTH.OTP_REQUEST,
+      payload,
+    );
+    return response.data;
+  },
+
+  /** `POST /auth/otp/verify` returns tokens only; the profile comes from `GET /users/me`. */
+  async login(credentials: OtpLoginRequest): Promise<AuthSession> {
+    const response = await apiClient.post<TokenResponse>(
+      API_ENDPOINTS.AUTH.OTP_VERIFY,
+      credentials,
+    );
     const tokens = response.data;
     tokenService.setTokens(tokens);
     try {
@@ -46,23 +59,5 @@ export const authApi = {
     }
     const payload: RefreshTokenRequest = { refresh_token: refreshToken };
     await apiClient.post<MessageResponse>(API_ENDPOINTS.AUTH.LOGOUT, payload);
-  },
-
-  async changePassword(payload: PasswordChangeRequest): Promise<MessageResponse> {
-    const response = await apiClient.post<MessageResponse>(
-      API_ENDPOINTS.AUTH.CHANGE_PASSWORD,
-      payload,
-    );
-    return response.data;
-  },
-
-  /**
-   * Opens a fresh token pair for this tab. Needed after a password change, because the backend
-   * revokes every refresh token of the account, including the current one.
-   */
-  async reauthenticate(credentials: LoginRequest): Promise<TokenResponse> {
-    const response = await apiClient.post<TokenResponse>(API_ENDPOINTS.AUTH.LOGIN, credentials);
-    tokenService.setTokens(response.data);
-    return response.data;
   },
 };

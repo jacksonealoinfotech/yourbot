@@ -10,6 +10,8 @@ export interface CopyFieldProps {
   value: string;
   /** Wraps long values over several lines (snippets) instead of one scrolling line (keys). */
   multiline?: boolean;
+  /** Height of a multiline field. */
+  rows?: number;
   onCopied?: () => void;
   className?: string;
 }
@@ -25,6 +27,7 @@ export function CopyField({
   label,
   value,
   multiline = false,
+  rows = 3,
   onCopied,
   className,
 }: CopyFieldProps) {
@@ -74,7 +77,7 @@ export function CopyField({
           ref={fieldRef}
           readOnly
           value={value}
-          rows={3}
+          rows={rows}
           spellCheck={false}
           className={cn(fieldClass, 'resize-none break-all')}
           onFocus={(event) => {

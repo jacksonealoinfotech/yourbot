@@ -21,4 +21,4 @@ Do not duplicate primitives Ant Design already handles well. Wrap Ant Design com
 - Provide a visible `:focus-visible` indicator and a `.skip-to-content` link in every layout.
 - Ensure icon-only buttons specify `aria-label`.
 - Guard external URLs with `<ExternalLink>` (`isSafeExternalUrl`) and untrusted HTML with `<SanitizedHtml>` (DOMPurify).
-- Respect `prefers-reduced-motion` via CSS and `<MotionConfig reducedMotion="user">`.
+- Respect `prefers-reduced-motion`: animations are CSS only, and `usePrefersReducedMotion` covers charts.

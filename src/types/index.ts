@@ -11,8 +11,9 @@ export type {
 export type {
   AuthSession,
   AuthUser,
-  LoginRequest,
-  PasswordChangeRequest,
+  OtpLoginRequest,
+  OtpRequest,
+  OtpRequestedResponse,
   RefreshTokenRequest,
   RegisterRequest,
   RegisterResponse,

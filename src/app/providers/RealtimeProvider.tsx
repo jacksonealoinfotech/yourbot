@@ -8,6 +8,7 @@ import { registerConversationRealtimeHandlers } from '@/features/chat/realtime/c
 import { registerChatbotHealthRealtimeHandlers } from '@/features/chatbot-health/realtime/chatbot-health.realtime';
 import { registerDataSourceRealtimeHandlers } from '@/features/data-sources/realtime/data-sources.realtime';
 import { registerFailureRealtimeHandlers } from '@/features/failures/realtime/failures.realtime';
+import { registerTrainingRealtimeHandlers } from '@/features/training/realtime/training.realtime';
 import { registerWebsiteRealtimeHandlers } from '@/features/websites/realtime/websites.realtime';
 import { endSession, getValidAccessToken, refreshAccessToken } from '@/lib/axios';
 import { queryClient } from '@/lib/query-client';
@@ -59,6 +60,7 @@ export function RealtimeProvider({ children, createSocket }: RealtimeProviderPro
       registerApiKeyRealtimeHandlers(queryClient),
       registerConversationRealtimeHandlers(queryClient),
       registerAnalyticsRealtimeHandlers(queryClient),
+      registerTrainingRealtimeHandlers(queryClient),
       registerFailureRealtimeHandlers(queryClient),
       registerBlockRealtimeHandlers(queryClient),
       registerDataSourceRealtimeHandlers(queryClient),

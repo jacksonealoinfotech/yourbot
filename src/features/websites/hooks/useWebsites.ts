@@ -13,6 +13,7 @@ import {
 import type {
   IndexingJob,
   RefreshRequest,
+  StarterQuestionsUpdate,
   Website,
   WebsiteCreate,
   WebsiteUpdate,
@@ -110,6 +111,31 @@ export function useWebsiteContactsQuery(websiteId: string) {
   return useQuery({
     queryKey: websiteKeys.contacts(websiteId),
     queryFn: () => websitesApi.contacts(websiteId),
+  });
+}
+
+export function useStarterQuestionsQuery(websiteId: string) {
+  return useQuery({
+    queryKey: websiteKeys.starterQuestions(websiteId),
+    queryFn: () => websitesApi.starterQuestions(websiteId),
+    meta: { suppressErrorToast: true },
+  });
+}
+
+export function useUpdateStarterQuestionsMutation(websiteId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: StarterQuestionsUpdate) =>
+      websitesApi.updateStarterQuestions(websiteId, payload),
+    meta: { suppressErrorToast: true },
+    onSuccess: (saved) => {
+      queryClient.setQueryData(websiteKeys.starterQuestions(websiteId), saved);
+      notify.success(
+        saved.is_default ? 'Default questions restored' : 'Starter questions saved',
+        'Visitors see the change the next time the chat loads.',
+      );
+    },
   });
 }
 

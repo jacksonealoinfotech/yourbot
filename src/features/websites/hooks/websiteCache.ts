@@ -22,6 +22,8 @@ export const websiteKeys = {
   page: (websiteId: string, pageId: string) =>
     [...websiteKeys.pages(websiteId), 'detail', pageId] as const,
   contacts: (websiteId: string) => [...websiteKeys.detail(websiteId), 'contacts'] as const,
+  starterQuestions: (websiteId: string) =>
+    [...websiteKeys.detail(websiteId), 'starter-questions'] as const,
 };
 
 /** Mutation key of the delete, so a socket event can tell it apart from a delete elsewhere. */

@@ -13,7 +13,7 @@ export interface AuthUser {
   updated_at: string;
 }
 
-/** `TokenResponse` (`POST /auth/login`, `POST /auth/refresh`). */
+/** `TokenResponse` (`POST /auth/otp/verify`, `POST /auth/refresh`). */
 export interface TokenResponse {
   access_token: string;
   refresh_token: string;
@@ -27,16 +27,28 @@ export interface AuthSession {
   tokens: TokenResponse;
 }
 
-/** `LoginRequest` */
-export interface LoginRequest {
+/** `OTPRequest`: asks for a login code by email. */
+export interface OtpRequest {
   email: string;
-  password: string;
 }
 
-/** `RegisterRequest` */
+/** `OTPRequestedResponse`: the same whether or not the email has an account. */
+export interface OtpRequestedResponse {
+  message: string;
+  /** How long the code works, in seconds. */
+  expires_in: number;
+}
+
+/** `OTPLoginRequest` */
+export interface OtpLoginRequest {
+  email: string;
+  /** The 6-digit code from the email. */
+  code: string;
+}
+
+/** `RegisterRequest`. Its optional password is not sent: owners sign in with an emailed code. */
 export interface RegisterRequest {
   email: string;
-  password: string;
   full_name: string;
 }
 
@@ -49,12 +61,6 @@ export interface RegisterResponse {
 /** `RefreshTokenRequest` (`/auth/refresh`, `/auth/logout`). */
 export interface RefreshTokenRequest {
   refresh_token: string;
-}
-
-/** `PasswordChangeRequest` */
-export interface PasswordChangeRequest {
-  current_password: string;
-  new_password: string;
 }
 
 /** `UserUpdate` (`PATCH /users/me`). */

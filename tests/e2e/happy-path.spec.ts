@@ -24,15 +24,8 @@ async function findDialog(page: Page, title: RegExp) {
   return page.getByRole('dialog').filter({ has: heading });
 }
 
-/** Opens a website tab, through the overflow ("…") menu when it does not fit the width. */
 async function openTab(page: Page, name: RegExp | string) {
-  const tab = page.getByRole('tab', { name });
-  if (await tab.isVisible()) {
-    await tab.click();
-    return;
-  }
-  await page.locator('.ant-tabs-nav-more').click();
-  await page.getByRole('option', { name }).click();
+  await page.getByRole('tab', { name }).click();
 }
 
 test.describe('Happy path (real backend)', () => {
@@ -43,23 +36,17 @@ test.describe('Happy path (real backend)', () => {
     page,
   }) => {
     const email = `e2e-${Date.now()}@example.com`;
-    const password = 'E2e-Happy-Path-9!';
 
     await test.step('sign up', async () => {
       await page.goto('/register');
       await page.getByLabel('Full name').fill('E2E Owner');
       await page.getByLabel('Email address').fill(email);
-      await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password);
-      await page.getByLabel('Confirm password').fill(password);
       await page.getByRole('button', { name: 'Create account' }).click();
-      await expect(page).toHaveURL(/\/websites$/);
+      await expect(page).toHaveURL(/\/dashboard$/);
     });
 
     await test.step('add the website', async () => {
-      await page
-        .getByRole('button', { name: /add website/i })
-        .first()
-        .click();
+      // A new account gets the form on its dashboard.
       await page.getByLabel('Website address').fill(SITE_URL ?? '');
       await page.getByRole('textbox', { name: 'Name', exact: true }).fill('E2E site');
       await page.getByRole('button', { name: 'Add website' }).click();
@@ -85,7 +72,7 @@ test.describe('Happy path (real backend)', () => {
       await form.getByRole('button', { name: 'Create key' }).click();
 
       const secret = await findDialog(page, /your api key is ready/i);
-      await expect(secret.getByText(/data-api-key=/)).toBeVisible();
+      await expect(secret.getByLabel('API key')).toHaveValue(/^wcb_/);
       await secret.getByText('I have saved the key somewhere safe').click();
       await secret.getByRole('button', { name: 'Done' }).click();
       await expect(

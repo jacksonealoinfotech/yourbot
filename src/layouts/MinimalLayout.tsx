@@ -11,7 +11,7 @@ export function MinimalLayout() {
         Skip to main content
       </a>
 
-      <header className="flex h-16 items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-bg-surface)] px-4 sm:px-6">
+      <header className="relative z-10 flex h-16 items-center justify-between px-4 sm:px-6">
         <div className="flex items-center gap-2.5">
           <BrandMark size={28} />
           <span className="text-sm font-semibold tracking-tight">{appConfig.name}</span>
@@ -19,8 +19,17 @@ export function MinimalLayout() {
         <ThemeToggle />
       </header>
 
-      <main id="main-content" className="flex flex-1 items-center justify-center p-6">
-        <Outlet />
+      <main
+        id="main-content"
+        className="relative flex flex-1 items-center justify-center overflow-hidden p-6"
+      >
+        <div
+          aria-hidden="true"
+          className="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black,transparent_65%)]"
+        />
+        <div className="animate-fade-up relative">
+          <Outlet />
+        </div>
       </main>
     </div>
   );

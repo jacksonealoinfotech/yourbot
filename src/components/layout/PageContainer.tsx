@@ -1,4 +1,3 @@
-import { motion } from 'motion/react';
 import type { ReactNode } from 'react';
 
 import { cn } from '@/lib/utils';
@@ -18,13 +17,14 @@ const MAX_WIDTH_MAP: Record<NonNullable<PageContainerProps['maxWidth']>, string>
 
 export function PageContainer({ children, maxWidth = '2xl', className }: PageContainerProps) {
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.16, ease: 'easeOut' }}
-      className={cn('mx-auto w-full px-4 py-6 sm:px-6 lg:px-8', MAX_WIDTH_MAP[maxWidth], className)}
+    <div
+      className={cn(
+        'animate-fade-up mx-auto w-full px-4 py-6 sm:px-6 sm:py-8 lg:px-8',
+        MAX_WIDTH_MAP[maxWidth],
+        className,
+      )}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }

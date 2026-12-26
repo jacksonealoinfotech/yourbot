@@ -6,13 +6,20 @@ import { ROUTES } from '@/constants/route.constants';
 import { authApi } from '@/features/auth/api/auth.api';
 import { notify } from '@/services/notification.service';
 import { useAuthStore } from '@/stores/auth.store';
-import type { LoginRequest, RegisterRequest } from '@/types';
+import type { OtpLoginRequest, OtpRequest, RegisterRequest } from '@/types';
+
+export function useRequestOtpMutation() {
+  return useMutation({
+    mutationFn: (payload: OtpRequest) => authApi.requestOtp(payload),
+    meta: { suppressErrorToast: true },
+  });
+}
 
 export function useLoginMutation() {
   const setSession = useAuthStore((state) => state.setSession);
 
   return useMutation({
-    mutationFn: (credentials: LoginRequest) => authApi.login(credentials),
+    mutationFn: (credentials: OtpLoginRequest) => authApi.login(credentials),
     meta: { suppressErrorToast: true },
     onSuccess: (session) => {
       setSession(session);

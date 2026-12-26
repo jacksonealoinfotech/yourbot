@@ -51,24 +51,46 @@ function kpisOf(summary: UsageSummary): Kpi[] {
   ];
 }
 
-/** The usage numbers as a list of compact tiles (a `<dl>`, so each value keeps its label). */
+/** What an owner looks at first; the rest is detail. */
+const MAIN = new Set(['Total requests', 'Conversations', 'Unique visitors', 'Answered']);
+
+/** The usage numbers as lists of tiles (`<dl>`, so each value keeps its label). */
 export function UsageKpis({ summary }: { summary: UsageSummary }) {
+  const kpis = kpisOf(summary);
   return (
-    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-      {kpisOf(summary).map((kpi) => (
-        <div
-          key={kpi.label}
-          className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-3"
-        >
-          <dt className="text-xs font-medium text-[var(--color-text-muted)]">{kpi.label}</dt>
-          <dd className="mt-1 text-xl font-semibold tabular-nums text-[var(--color-text-primary)]">
-            {kpi.value}
-          </dd>
-          {kpi.detail ? (
-            <dd className="text-xs text-[var(--color-text-muted)]">{kpi.detail}</dd>
-          ) : null}
-        </div>
-      ))}
-    </dl>
+    <div className="space-y-3">
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {kpis
+          .filter((kpi) => MAIN.has(kpi.label))
+          .map((kpi) => (
+            <div key={kpi.label} className="surface px-4 py-3.5">
+              <dt className="text-[13px] font-medium text-[var(--color-text-muted)]">
+                {kpi.label}
+              </dt>
+              <dd className="mt-1.5 text-[26px] leading-tight font-semibold tracking-tight tabular-nums text-[var(--color-text-primary)]">
+                {kpi.value}
+              </dd>
+              {kpi.detail ? (
+                <dd className="mt-0.5 text-xs text-[var(--color-text-muted)]">{kpi.detail}</dd>
+              ) : null}
+            </div>
+          ))}
+      </dl>
+      <dl className="surface grid grid-cols-1 gap-x-8 px-4 py-2 sm:grid-cols-2 2xl:grid-cols-3">
+        {kpis
+          .filter((kpi) => !MAIN.has(kpi.label))
+          .map((kpi) => (
+            <div key={kpi.label} className="flex items-baseline gap-2 py-1.5 text-sm">
+              <dt className="mr-auto text-[var(--color-text-secondary)]">{kpi.label}</dt>
+              <dd className="font-semibold tabular-nums text-[var(--color-text-primary)]">
+                {kpi.value}
+              </dd>
+              {kpi.detail ? (
+                <dd className="text-xs text-[var(--color-text-muted)]">{kpi.detail}</dd>
+              ) : null}
+            </div>
+          ))}
+      </dl>
+    </div>
   );
 }

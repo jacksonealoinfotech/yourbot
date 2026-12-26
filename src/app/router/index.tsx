@@ -9,17 +9,21 @@ import {
   LazyAddWebsitePage,
   LazyAnalyticsTab,
   LazyApiKeysTab,
+  LazyBehaviorTab,
   LazyBlocksTab,
   LazyConversationsTab,
+  LazyDashboardPage,
   LazyDataSourceDetailPage,
   LazyDataSourcesPage,
   LazyDataSourceTablesPage,
   LazyFailuresTab,
   LazyForbiddenPage,
+  LazyInstallTab,
   LazyLoginPage,
   LazyNotFoundPage,
   LazyPlaygroundTab,
   LazyRegisterPage,
+  LazyTrainingTab,
   LazyWebsiteContactsTab,
   LazyWebsiteDatabasesTab,
   LazyWebsiteDetailPage,
@@ -30,26 +34,30 @@ import {
   LazyWebsitesPage,
 } from '@/app/router/routes';
 import { ErrorBoundary } from '@/components/feedback/ErrorBoundary';
-import { LoadingSpinner } from '@/components/feedback/LoadingSpinner';
+import { PageSkeleton, type PageSkeletonProps } from '@/components/feedback/PageSkeleton';
 import { DEFAULT_AUTHENTICATED_ROUTE, ROUTES, WEBSITE_TABS } from '@/constants/route.constants';
 import { useLogout } from '@/features/auth/hooks/useAuth';
 import { AuthLayout, DashboardLayout, MinimalLayout } from '@/layouts';
 
-function withRouteBoundary(element: React.ReactNode) {
+/** Route chunks load inside their layout, so a layout-shaped skeleton keeps the shell on screen. */
+function withRouteBoundary(
+  element: React.ReactNode,
+  variant: PageSkeletonProps['variant'] = 'page',
+) {
   return (
     <ErrorBoundary>
-      <Suspense fallback={<LoadingSpinner fullScreen label="Loading view..." />}>
+      <Suspense fallback={<PageSkeleton variant={variant} label="Loading view..." />}>
         {element}
       </Suspense>
     </ErrorBoundary>
   );
 }
 
-/** Tabs load inside the detail page, so their fallback is inline rather than full screen. */
+/** Tabs load inside the detail page, so their fallback fills only the tab panel. */
 function withTabBoundary(element: React.ReactNode) {
   return (
     <ErrorBoundary>
-      <Suspense fallback={<LoadingSpinner label="Loading..." />}>{element}</Suspense>
+      <Suspense fallback={<PageSkeleton variant="tab" />}>{element}</Suspense>
     </ErrorBoundary>
   );
 }
@@ -68,11 +76,11 @@ const appRoutes: RouteObject[] = [
         children: [
           {
             path: ROUTES.LOGIN,
-            element: withRouteBoundary(<LazyLoginPage />),
+            element: withRouteBoundary(<LazyLoginPage />, 'form'),
           },
           {
             path: ROUTES.REGISTER,
-            element: withRouteBoundary(<LazyRegisterPage />),
+            element: withRouteBoundary(<LazyRegisterPage />, 'form'),
           },
         ],
       },
@@ -88,6 +96,10 @@ const appRoutes: RouteObject[] = [
       {
         element: <DashboardShell />,
         children: [
+          {
+            path: ROUTES.DASHBOARD,
+            element: withRouteBoundary(<LazyDashboardPage />, 'dashboard'),
+          },
           {
             path: ROUTES.WEBSITES,
             element: withRouteBoundary(<LazyWebsitesPage />),
@@ -115,6 +127,9 @@ const appRoutes: RouteObject[] = [
                 element: withTabBoundary(<LazyWebsiteContactsTab />),
               },
               { path: WEBSITE_TABS.PLAYGROUND, element: withTabBoundary(<LazyPlaygroundTab />) },
+              { path: WEBSITE_TABS.BEHAVIOR, element: withTabBoundary(<LazyBehaviorTab />) },
+              { path: WEBSITE_TABS.TRAINING, element: withTabBoundary(<LazyTrainingTab />) },
+              { path: WEBSITE_TABS.INSTALL, element: withTabBoundary(<LazyInstallTab />) },
               {
                 path: WEBSITE_TABS.CONVERSATIONS,
                 element: withTabBoundary(<LazyConversationsTab />),
@@ -163,11 +178,11 @@ const appRoutes: RouteObject[] = [
     children: [
       {
         path: ROUTES.FORBIDDEN,
-        element: withRouteBoundary(<LazyForbiddenPage />),
+        element: withRouteBoundary(<LazyForbiddenPage />, 'form'),
       },
       {
         path: ROUTES.NOT_FOUND,
-        element: withRouteBoundary(<LazyNotFoundPage />),
+        element: withRouteBoundary(<LazyNotFoundPage />, 'form'),
       },
     ],
   },

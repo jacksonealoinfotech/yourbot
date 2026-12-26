@@ -180,3 +180,15 @@ export interface WebsiteContact {
   source_url: string;
   discovered_via: string;
 }
+
+/** `StarterQuestionsResponse`: the buttons visitors see when the chat opens, in order. */
+export interface StarterQuestions {
+  questions: string[];
+  /** True until the owner sets their own. */
+  is_default: boolean;
+}
+
+/** `StarterQuestionsUpdate`: replaces the list. `[]` shows none, `null` restores the defaults. */
+export interface StarterQuestionsUpdate {
+  questions: string[] | null;
+}

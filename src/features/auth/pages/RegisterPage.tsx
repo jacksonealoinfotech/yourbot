@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Lock, Mail, User } from 'lucide-react';
+import { Mail, User } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 
@@ -14,7 +14,7 @@ import { type RegisterFormValues, registerSchema } from '@/features/auth/schemas
 import { normalizeApiError } from '@/utils/error.utils';
 import { applyApiFieldErrors } from '@/utils/form-errors.utils';
 
-const SERVER_FIELDS = ['full_name', 'email', 'password'] as const;
+const SERVER_FIELDS = ['full_name', 'email'] as const;
 
 export function RegisterPage() {
   const registerMutation = useRegisterMutation();
@@ -29,15 +29,13 @@ export function RegisterPage() {
     defaultValues: {
       full_name: '',
       email: '',
-      password: '',
-      confirmPassword: '',
     },
   });
 
   if (!appConfig.auth.enableRegistration) {
     return (
       <div className="space-y-4 text-center">
-        <h1 className="text-xl font-semibold text-[var(--color-text-primary)]">
+        <h1 className="text-2xl font-semibold tracking-[-0.025em] text-[var(--color-text-primary)]">
           Registration disabled
         </h1>
         <p className="text-sm text-[var(--color-text-secondary)]">
@@ -55,7 +53,6 @@ export function RegisterPage() {
       await registerMutation.mutateAsync({
         full_name: values.full_name,
         email: values.email,
-        password: values.password,
       });
       // On success PublicOnlyRoute moves the new user into the app.
     } catch (error: unknown) {
@@ -74,11 +71,12 @@ export function RegisterPage() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-xl font-semibold tracking-tight text-[var(--color-text-primary)]">
+        <h1 className="text-2xl font-semibold tracking-[-0.025em] text-[var(--color-text-primary)]">
           Create an account
         </h1>
         <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
-          Add your website and get an AI chatbot that answers from its content.
+          Add your website and get an AI chatbot that answers from its content. No password needed:
+          you sign in with a code sent to your email.
         </p>
       </div>
 
@@ -104,29 +102,6 @@ export function RegisterPage() {
           autoComplete="email"
           required
           prefix={<Mail className="h-4 w-4 text-[var(--color-text-muted)]" aria-hidden="true" />}
-        />
-
-        <FormInput
-          control={control}
-          name="password"
-          type="password"
-          label="Password"
-          placeholder="8 to 128 characters"
-          autoComplete="new-password"
-          hint="Use 8 to 128 characters."
-          required
-          prefix={<Lock className="h-4 w-4 text-[var(--color-text-muted)]" aria-hidden="true" />}
-        />
-
-        <FormInput
-          control={control}
-          name="confirmPassword"
-          type="password"
-          label="Confirm password"
-          placeholder="Re-enter your password"
-          autoComplete="new-password"
-          required
-          prefix={<Lock className="h-4 w-4 text-[var(--color-text-muted)]" aria-hidden="true" />}
         />
 
         <Button

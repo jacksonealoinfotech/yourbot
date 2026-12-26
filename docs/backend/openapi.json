@@ -113,14 +113,98 @@
         "tags": [
           "Authentication"
         ],
-        "summary": "Authenticate user and receive token pair",
-        "description": "Validate credentials and return JWT access token plus rotatable refresh token.",
+        "summary": "Admin sign-in with email and password",
+        "description": "Admins only. Website owners get 403 here and use `/auth/otp/request` instead.",
         "operationId": "login_api_v1_auth_login_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/otp/request": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Email a login code to a website owner",
+        "description": "Replaces any earlier code. The reply is the same when no account has this email.",
+        "operationId": "request_otp_api_v1_auth_otp_request_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OTPRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OTPRequestedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/otp/verify": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Sign in with the emailed code",
+        "description": "Each code works once, until it expires or is entered wrongly too many times.",
+        "operationId": "login_with_otp_api_v1_auth_otp_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OTPLoginRequest"
               }
             }
           },
@@ -617,8 +701,8 @@
         "tags": [
           "Users"
         ],
-        "summary": "Deactivate/Delete user (Admin only)",
-        "description": "Soft-delete user account. Restricted to administrators.",
+        "summary": "Delete user (Admin only)",
+        "description": "Same as `DELETE /admin/users/{user_id}`.",
         "operationId": "delete_user_api_v1_users__user_id__delete",
         "security": [
           {
@@ -3148,6 +3232,747 @@
         }
       }
     },
+    "/api/v1/websites/{website_id}/unanswered-questions": {
+      "get": {
+        "tags": [
+          "Chatbot training"
+        ],
+        "summary": "Questions the chatbot could not answer (most recent first)",
+        "operationId": "list_unanswered_api_v1_websites__website_id__unanswered_questions_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "website_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Website Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/UnansweredStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_UnansweredQuestionResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/websites/{website_id}/unanswered-questions/{question_id}/answer": {
+      "post": {
+        "tags": [
+          "Chatbot training"
+        ],
+        "summary": "Teach the chatbot how to answer this question and similar ones",
+        "description": "Used from the next message on. Answering the same question again replaces its answer.",
+        "operationId": "answer_unanswered_api_v1_websites__website_id__unanswered_questions__question_id__answer_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Question Id"
+            }
+          },
+          {
+            "name": "website_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Website Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerQuestionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainedAnswerResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/websites/{website_id}/unanswered-questions/{question_id}": {
+      "patch": {
+        "tags": [
+          "Chatbot training"
+        ],
+        "summary": "Ignore a question, or reopen an ignored one",
+        "operationId": "update_unanswered_api_v1_websites__website_id__unanswered_questions__question_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Question Id"
+            }
+          },
+          {
+            "name": "website_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Website Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnansweredQuestionUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnansweredQuestionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Chatbot training"
+        ],
+        "summary": "Delete a logged question (it is logged again if a visitor repeats it)",
+        "operationId": "delete_unanswered_api_v1_websites__website_id__unanswered_questions__question_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Question Id"
+            }
+          },
+          {
+            "name": "website_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Website Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/websites/{website_id}/trained-answers": {
+      "get": {
+        "tags": [
+          "Chatbot training"
+        ],
+        "summary": "Answers you taught the chatbot",
+        "operationId": "list_trained_api_v1_websites__website_id__trained_answers_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "website_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Website Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_TrainedAnswerResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Chatbot training"
+        ],
+        "summary": "Teach an answer without waiting for a visitor to ask",
+        "operationId": "create_trained_api_v1_websites__website_id__trained_answers_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "website_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Website Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrainedAnswerCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainedAnswerResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/websites/{website_id}/trained-answers/{answer_id}": {
+      "patch": {
+        "tags": [
+          "Chatbot training"
+        ],
+        "summary": "Change an answer, its mode or its example questions",
+        "operationId": "update_trained_api_v1_websites__website_id__trained_answers__answer_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "answer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Answer Id"
+            }
+          },
+          {
+            "name": "website_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Website Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrainedAnswerUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainedAnswerResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Chatbot training"
+        ],
+        "summary": "Delete a trained answer (its questions return to the open list)",
+        "operationId": "delete_trained_api_v1_websites__website_id__trained_answers__answer_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "answer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Answer Id"
+            }
+          },
+          {
+            "name": "website_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Website Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/websites/{website_id}/chat-rules": {
+      "get": {
+        "tags": [
+          "Chatbot training"
+        ],
+        "summary": "Your rules for the chatbot",
+        "operationId": "get_chat_rules_api_v1_websites__website_id__chat_rules_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "website_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Website Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatRules"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Chatbot training"
+        ],
+        "summary": "Set how the chatbot replies and what it must not reveal",
+        "description": "Replaces all rules and hidden contacts (send empty lists to remove them). Applies from the\nnext message.",
+        "operationId": "set_chat_rules_api_v1_websites__website_id__chat_rules_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "website_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Website Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRules"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatRules"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/websites/{website_id}/starter-questions": {
+      "get": {
+        "tags": [
+          "Chatbot training"
+        ],
+        "summary": "Questions visitors can click when the chat opens",
+        "operationId": "get_starter_questions_api_v1_websites__website_id__starter_questions_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "website_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Website Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StarterQuestionsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Chatbot training"
+        ],
+        "summary": "Set the questions visitors can click when the chat opens",
+        "description": "Replaces the whole list. Visitors see it the next time the chat loads.",
+        "operationId": "set_starter_questions_api_v1_websites__website_id__starter_questions_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "website_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Website Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StarterQuestionsUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StarterQuestionsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/public/chat/config": {
       "get": {
         "tags": [
@@ -3515,7 +4340,7 @@
         "tags": [
           "Admin panel"
         ],
-        "summary": "Disable or re-enable an account (disabling revokes sessions and API access)",
+        "summary": "Block or unblock a user (blocking ends their sessions and stops their chatbots)",
         "operationId": "set_user_status_api_v1_admin_users__user_id__status_patch",
         "security": [
           {
@@ -3551,6 +4376,55 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{user_id}": {
+      "delete": {
+        "tags": [
+          "Admin panel"
+        ],
+        "summary": "Delete a user and everything they own (cannot be undone)",
+        "description": "Removes their websites, conversations, API access and data sources; the email can register\nagain. To only stop someone from using the platform, block them instead.",
+        "operationId": "delete_user_api_v1_admin_users__user_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
                 }
               }
             }
@@ -4638,6 +5512,37 @@
         ],
         "title": "AdminWebsiteRow"
       },
+      "AnswerQuestionRequest": {
+        "properties": {
+          "answer": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Answer"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/TrainedAnswerMode",
+            "description": "exact: send `answer` word for word. guide: `answer` tells the AI how to reply.",
+            "default": "exact"
+          },
+          "similar_questions": {
+            "items": {
+              "type": "string",
+              "maxLength": 1000,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 19,
+            "title": "Similar Questions",
+            "description": "Other ways visitors may ask this"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answer"
+        ],
+        "title": "AnswerQuestionRequest"
+      },
       "ApiKeyCreate": {
         "properties": {
           "name": {
@@ -5001,6 +5906,19 @@
             "type": "boolean",
             "title": "Found In Website",
             "default": true
+          },
+          "trained_answer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trained Answer Id",
+            "description": "The owner-written answer this reply used, if any"
           }
         },
         "type": "object",
@@ -5098,6 +6016,34 @@
           "metadata"
         ],
         "title": "ChatResponse"
+      },
+      "ChatRules": {
+        "properties": {
+          "rules": {
+            "items": {
+              "type": "string",
+              "maxLength": 500,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Rules",
+            "description": "Plain-language instructions, e.g. \"Do not talk about payment details\""
+          },
+          "hidden_contacts": {
+            "items": {
+              "$ref": "#/components/schemas/ContactType"
+            },
+            "type": "array",
+            "title": "Hidden Contacts",
+            "description": "Contact details removed before the AI sees them, so it cannot share them. If phone and WhatsApp use the same number, hide both."
+          }
+        },
+        "type": "object",
+        "required": [
+          "rules"
+        ],
+        "title": "ChatRules"
       },
       "ChatSource": {
         "properties": {
@@ -7018,6 +7964,64 @@
         ],
         "title": "ModelReport"
       },
+      "OTPLoginRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email",
+            "description": "Account email address"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$",
+            "title": "Code",
+            "description": "The 6-digit code from the email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "code"
+        ],
+        "title": "OTPLoginRequest",
+        "description": "Sign in with an emailed code."
+      },
+      "OTPRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email",
+            "description": "Account email address"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "OTPRequest",
+        "description": "Ask for a login code by email."
+      },
+      "OTPRequestedResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In",
+            "description": "How long the code works, in seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "expires_in"
+        ],
+        "title": "OTPRequestedResponse"
+      },
       "PageStatus": {
         "type": "string",
         "enum": [
@@ -7206,6 +8210,50 @@
           "meta"
         ],
         "title": "PaginatedResponse[MessageOut]"
+      },
+      "PaginatedResponse_TrainedAnswerResponse_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TrainedAnswerResponse"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "List of records for current page"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PaginationMeta",
+            "description": "Pagination metadata"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "meta"
+        ],
+        "title": "PaginatedResponse[TrainedAnswerResponse]"
+      },
+      "PaginatedResponse_UnansweredQuestionResponse_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/UnansweredQuestionResponse"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "List of records for current page"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PaginationMeta",
+            "description": "Pagination metadata"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "meta"
+        ],
+        "title": "PaginatedResponse[UnansweredQuestionResponse]"
       },
       "PaginatedResponse_UserResponse_": {
         "properties": {
@@ -7577,11 +8625,18 @@
             "description": "Account email address"
           },
           "password": {
-            "type": "string",
-            "maxLength": 128,
-            "minLength": 8,
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 8
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Password",
-            "description": "Account password"
+            "description": "Not needed: owners sign in with an emailed code"
           },
           "full_name": {
             "type": "string",
@@ -7594,7 +8649,6 @@
         "type": "object",
         "required": [
           "email",
-          "password",
           "full_name"
         ],
         "title": "RegisterRequest",
@@ -7751,6 +8805,56 @@
         ],
         "title": "SchemaResponse"
       },
+      "StarterQuestionsResponse": {
+        "properties": {
+          "questions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Questions",
+            "description": "What visitors see, in this order"
+          },
+          "is_default": {
+            "type": "boolean",
+            "title": "Is Default",
+            "description": "true until the owner sets their own"
+          }
+        },
+        "type": "object",
+        "required": [
+          "questions",
+          "is_default"
+        ],
+        "title": "StarterQuestionsResponse"
+      },
+      "StarterQuestionsUpdate": {
+        "properties": {
+          "questions": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 120,
+                  "minLength": 1
+                },
+                "type": "array",
+                "maxItems": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Questions",
+            "description": "Empty list: show none. null: go back to the default questions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "questions"
+        ],
+        "title": "StarterQuestionsUpdate"
+      },
       "Timings": {
         "properties": {
           "embedding_ms": {
@@ -7877,6 +8981,275 @@
           "blocked"
         ],
         "title": "TopWebsite"
+      },
+      "TrainedAnswerCreate": {
+        "properties": {
+          "questions": {
+            "items": {
+              "type": "string",
+              "maxLength": 1000,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Questions",
+            "description": "Example questions; similar ones match too"
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Answer"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/TrainedAnswerMode",
+            "description": "exact: send `answer` word for word. guide: `answer` tells the AI how to reply.",
+            "default": "exact"
+          }
+        },
+        "type": "object",
+        "required": [
+          "questions",
+          "answer"
+        ],
+        "title": "TrainedAnswerCreate"
+      },
+      "TrainedAnswerMode": {
+        "type": "string",
+        "enum": [
+          "exact",
+          "guide"
+        ],
+        "title": "TrainedAnswerMode",
+        "description": "How the chatbot uses an owner-written answer."
+      },
+      "TrainedAnswerResponse": {
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "Record creation UTC timestamp"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At",
+            "description": "Record last modification UTC timestamp"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "Unique record identifier"
+          },
+          "website_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Website Id"
+          },
+          "questions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Questions"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/TrainedAnswerMode"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created_at",
+          "updated_at",
+          "id",
+          "website_id",
+          "questions",
+          "mode",
+          "answer"
+        ],
+        "title": "TrainedAnswerResponse"
+      },
+      "TrainedAnswerUpdate": {
+        "properties": {
+          "questions": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 1000,
+                  "minLength": 1
+                },
+                "type": "array",
+                "maxItems": 20,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Questions"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrainedAnswerMode"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "exact: send `answer` word for word. guide: `answer` tells the AI how to reply."
+          }
+        },
+        "type": "object",
+        "title": "TrainedAnswerUpdate"
+      },
+      "UnansweredQuestionResponse": {
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "Record creation UTC timestamp"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At",
+            "description": "Record last modification UTC timestamp"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "Unique record identifier"
+          },
+          "website_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Website Id"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "previous_question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Question",
+            "description": "The visitor's message before this one, if any (context for follow-ups)"
+          },
+          "bot_reply": {
+            "type": "string",
+            "title": "Bot Reply"
+          },
+          "status": {
+            "$ref": "#/components/schemas/UnansweredStatus"
+          },
+          "times_asked": {
+            "type": "integer",
+            "title": "Times Asked"
+          },
+          "last_asked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Asked At"
+          },
+          "channel": {
+            "$ref": "#/components/schemas/ConversationChannel"
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id"
+          },
+          "trained_answer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trained Answer Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created_at",
+          "updated_at",
+          "id",
+          "website_id",
+          "question",
+          "previous_question",
+          "bot_reply",
+          "status",
+          "times_asked",
+          "last_asked_at",
+          "channel",
+          "conversation_id",
+          "trained_answer_id"
+        ],
+        "title": "UnansweredQuestionResponse"
+      },
+      "UnansweredQuestionUpdate": {
+        "properties": {
+          "ignored": {
+            "type": "boolean",
+            "title": "Ignored",
+            "description": "true hides the question from the open list; false reopens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ignored"
+        ],
+        "title": "UnansweredQuestionUpdate"
+      },
+      "UnansweredStatus": {
+        "type": "string",
+        "enum": [
+          "open",
+          "answered",
+          "ignored"
+        ],
+        "title": "UnansweredStatus",
+        "description": "Where an unanswered visitor question stands with the website owner."
       },
       "UploadInfoOut": {
         "properties": {

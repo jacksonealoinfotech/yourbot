@@ -1,29 +1,27 @@
 import { z } from 'zod';
 
-import {
-  emailSchema,
-  fullNameSchema,
-  loginPasswordSchema,
-  passwordSchema,
-} from '@/validations/common.validations';
+import { emailSchema, fullNameSchema } from '@/validations/common.validations';
 
-export const loginSchema = z.object({
+/** Digits in an emailed login code (backend `OTPLoginRequest.code`). */
+export const LOGIN_CODE_LENGTH = 6;
+
+export const loginEmailSchema = z.object({
   email: emailSchema,
-  password: loginPasswordSchema,
 });
 
-export type LoginFormValues = z.infer<typeof loginSchema>;
+export type LoginEmailFormValues = z.infer<typeof loginEmailSchema>;
 
-export const registerSchema = z
-  .object({
-    full_name: fullNameSchema,
-    email: emailSchema,
-    password: passwordSchema,
-    confirmPassword: z.string().min(1, 'Please confirm your password'),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    path: ['confirmPassword'],
-    error: 'Passwords do not match',
-  });
+export const loginCodeSchema = z.object({
+  code: z
+    .string()
+    .regex(/^[0-9]{6}$/, `Enter the ${String(LOGIN_CODE_LENGTH)}-digit code from the email`),
+});
+
+export type LoginCodeFormValues = z.infer<typeof loginCodeSchema>;
+
+export const registerSchema = z.object({
+  full_name: fullNameSchema,
+  email: emailSchema,
+});
 
 export type RegisterFormValues = z.infer<typeof registerSchema>;

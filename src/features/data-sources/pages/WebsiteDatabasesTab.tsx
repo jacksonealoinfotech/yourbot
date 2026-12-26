@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { SectionHeader } from '@/components/layout/SectionHeader';
 import { Button } from '@/components/ui/Button';
 import { PAGINATION_DEFAULTS } from '@/constants/app.constants';
 import { newDataSourcePath } from '@/constants/route.constants';
@@ -25,19 +26,19 @@ export function WebsiteDatabasesTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <p className="max-w-2xl text-sm text-[var(--color-text-secondary)]">
-          Extra business data this chatbot answers from, such as products, prices or stock. Records
-          from a database are never shown as links.
-        </p>
-        <Button
-          variant="primary"
-          icon={<Plus className="h-4 w-4" aria-hidden="true" />}
-          onClick={goToAdd}
-        >
-          Add data source
-        </Button>
-      </div>
+      <SectionHeader
+        title="Databases"
+        description="Extra business data this chatbot answers from, such as products, prices or stock. Records from a database are never shown as links."
+        actions={
+          <Button
+            variant="primary"
+            icon={<Plus className="h-4 w-4" aria-hidden="true" />}
+            onClick={goToAdd}
+          >
+            Add data source
+          </Button>
+        }
+      />
       <DataSourcesTable
         data={query.data}
         isLoading={query.isPending || query.isPlaceholderData}

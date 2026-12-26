@@ -31,8 +31,9 @@ export interface ApiKeyUpdate {
 }
 
 /**
- * `ApiKeyCreatedResponse` (create and rotate). `api_key` and `embed_snippet` are shown once:
- * they are kept in component state only, never cached, stored or logged.
+ * `ApiKeyCreatedResponse` (create and rotate). `api_key` is shown once: it is kept in
+ * component state only, never cached, stored or logged. The Install tab shows
+ * `embed_snippet`, which contains the key.
  */
 export interface ApiKeyCreatedResponse {
   key: ApiKey;

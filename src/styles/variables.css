@@ -1,12 +1,13 @@
 /* ==========================================================================
    Design System Tokens: Colors, Typography, Spacing, Radii, Shadows, Z-Index
+   Keep colour values in step with src/config/theme.tokens.ts (antd reads those).
    ========================================================================== */
 
 :root {
   /* Typography */
   --font-sans:
-    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
-    sans-serif;
+    'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Spacing Scale */
@@ -23,15 +24,16 @@
   /* Border Radius Scale */
   --radius-xs: 0.25rem; /* 4px */
   --radius-sm: 0.375rem; /* 6px */
-  --radius-md: 0.5rem; /* 8px */
-  --radius-lg: 0.75rem; /* 12px */
-  --radius-xl: 1rem; /* 16px */
+  --radius-md: 0.5rem; /* 8px: inputs, buttons */
+  --radius-lg: 0.75rem; /* 12px: cards, tables */
+  --radius-xl: 1rem; /* 16px: modals, hero panels */
   --radius-full: 9999px;
 
   /* Z-Index Scale */
   --z-base: 0;
   --z-dropdown: 1000;
-  --z-sticky: 1020;
+  /* Below Ant Design overlays, which start at 1000: a drawer must cover the top bar. */
+  --z-sticky: 900;
   --z-fixed: 1030;
   --z-modal-backdrop: 1040;
   --z-modal: 1050;
@@ -40,42 +42,56 @@
   --z-toast: 1080;
 
   /* Layout Dimensions */
-  --sidebar-width: 248px;
+  --sidebar-width: 256px;
   --sidebar-collapsed-width: 72px;
   --header-height: 64px;
 
-  /* Light Theme Surface & Brand Tokens */
-  --color-primary: #1677ff;
-  --color-primary-hover: #4096ff;
-  --color-primary-active: #0958d9;
-  --color-primary-subtle: #e6f4ff;
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
 
-  --color-bg-canvas: #f8fafc;
+  /* Light Theme Surface & Brand Tokens */
+  --color-primary: #5b5bd6;
+  --color-primary-hover: #4c4cc4;
+  --color-primary-active: #4040ad;
+  --color-primary-subtle: #efeffd;
+  --color-primary-ring: rgb(91 91 214 / 0.22);
+  --color-accent: #8b5cf6;
+
+  --color-bg-canvas: #fafafa;
   --color-bg-surface: #ffffff;
   --color-bg-elevated: #ffffff;
-  --color-bg-muted: #f1f5f9;
+  --color-bg-muted: #f4f4f5;
+  --color-bg-sidebar: #fcfcfd;
 
-  --color-text-primary: #0f172a;
-  --color-text-secondary: #475569;
-  --color-text-muted: #64748b;
+  --color-text-primary: #18181b;
+  --color-text-secondary: #52525b;
+  --color-text-muted: #71717a;
   --color-text-inverse: #ffffff;
 
-  --color-border: #e2e8f0;
-  --color-border-strong: #cbd5e1;
+  --color-border: #e9e9ec;
+  --color-border-strong: #d4d4d8;
 
-  --color-success: #16a34a;
-  --color-warning: #d97706;
+  --color-success: #15803d;
+  --color-warning: #b45309;
   --color-error: #dc2626;
-  --color-info: #0284c7;
+  --color-info: #0369a1;
 
   /* Chart series: categorical slots in fixed order (validated light steps) */
-  --color-chart-1: #257de0;
+  --color-chart-1: #5b5bd6;
   --color-chart-2: #f47230;
-  --color-chart-3: #00b894;
+  --color-chart-3: #00a383;
 
-  /* Shadows */
-  --shadow-xs: 0 1px 2px 0 rgb(15 23 42 / 0.04);
-  --shadow-sm: 0 1px 3px 0 rgb(15 23 42 / 0.08), 0 1px 2px -1px rgb(15 23 42 / 0.04);
-  --shadow-md: 0 4px 6px -1px rgb(15 23 42 / 0.08), 0 2px 4px -2px rgb(15 23 42 / 0.04);
-  --shadow-lg: 0 10px 15px -3px rgb(15 23 42 / 0.08), 0 4px 6px -4px rgb(15 23 42 / 0.04);
+  /* Shadows: soft, layered, low-opacity */
+  --shadow-xs: 0 1px 2px 0 rgb(24 24 27 / 0.04);
+  --shadow-sm: 0 1px 2px 0 rgb(24 24 27 / 0.04), 0 1px 3px 0 rgb(24 24 27 / 0.06);
+  --shadow-md:
+    0 1px 2px 0 rgb(24 24 27 / 0.04), 0 4px 8px -2px rgb(24 24 27 / 0.06),
+    0 2px 4px -2px rgb(24 24 27 / 0.04);
+  --shadow-lg:
+    0 2px 4px 0 rgb(24 24 27 / 0.03), 0 12px 24px -6px rgb(24 24 27 / 0.1),
+    0 4px 8px -4px rgb(24 24 27 / 0.05);
+  --shadow-highlight: inset 0 1px 0 0 rgb(255 255 255 / 0);
+  --shadow-brand: 0 1px 2px 0 rgb(64 64 173 / 0.25), 0 4px 12px -2px rgb(91 91 214 / 0.35);
 }

@@ -1,3 +1,7 @@
+/* antd's runtime styles go in the "antd" layer (see ThemeProvider): above Tailwind's preflight,
+   below its utilities, so a class like lg:hidden on an antd component wins. */
+@layer theme, base, antd, components, utilities;
+
 @import 'tailwindcss';
 @import './variables.css';
 @import './theme.css';
@@ -23,6 +27,50 @@
 
   --color-line: var(--color-border);
   --color-line-strong: var(--color-border-strong);
+
+  --animate-fade-in: fade-in var(--duration-base) var(--ease-out) both;
+  --animate-fade-up: fade-up 320ms var(--ease-out) both;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --animate-pop-in: pop-in 260ms var(--ease-out) both;
+  --animate-typing: typing 1.2s ease-in-out infinite;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: scale(0.94);
+    }
+  }
+  @keyframes typing {
+    0%,
+    60%,
+    100% {
+      opacity: 0.35;
+      transform: none;
+    }
+    30% {
+      opacity: 1;
+      transform: translateY(-3px);
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
 }
 
 @layer base {
@@ -30,6 +78,10 @@
     font-family: var(--font-sans);
     font-size: 16px;
     line-height: 1.5;
+    font-feature-settings:
+      'cv11' 1,
+      'ss01' 1,
+      'ss03' 1;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -39,9 +91,22 @@
     margin: 0;
     background-color: var(--color-bg-canvas);
     color: var(--color-text-primary);
-    transition:
-      background-color 0.2s ease,
-      color 0.2s ease;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    background: var(--color-primary-ring);
+  }
+
+  /* Thin, quiet scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
   }
 
   /* WCAG 2.2 AA Accessible Focus Ring */
@@ -61,6 +126,178 @@
       scroll-behavior: auto !important;
     }
   }
+}
+
+@layer components {
+  /* Elevated surface: hairline border, soft layered shadow, inner highlight in dark mode */
+  .surface {
+    border: 1px solid var(--color-border);
+    background-color: var(--color-bg-surface);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm), var(--shadow-highlight);
+  }
+
+  .surface-interactive {
+    transition:
+      transform var(--duration-base) var(--ease-out),
+      box-shadow var(--duration-base) var(--ease-out),
+      border-color var(--duration-base) var(--ease-out);
+  }
+  .surface-interactive:hover {
+    transform: translateY(-1px);
+    border-color: var(--color-border-strong);
+    box-shadow: var(--shadow-md), var(--shadow-highlight);
+  }
+
+  .skeleton {
+    border-radius: var(--radius-md);
+    background: linear-gradient(
+      90deg,
+      var(--color-bg-muted) 0%,
+      color-mix(in srgb, var(--color-bg-muted) 55%, var(--color-bg-surface)) 50%,
+      var(--color-bg-muted) 100%
+    );
+    background-size: 200% 100%;
+    animation: var(--animate-shimmer);
+  }
+
+  /* Children enter one after another; the delay stops growing after the sixth. */
+  .stagger > * {
+    animation: fade-up 360ms var(--ease-out) both;
+  }
+  .stagger > :nth-child(2) {
+    animation-delay: 40ms;
+  }
+  .stagger > :nth-child(3) {
+    animation-delay: 80ms;
+  }
+  .stagger > :nth-child(4) {
+    animation-delay: 120ms;
+  }
+  .stagger > :nth-child(5) {
+    animation-delay: 160ms;
+  }
+  .stagger > :nth-child(n + 6) {
+    animation-delay: 200ms;
+  }
+
+  /* A dot with a slow expanding ring: something is live or running. */
+  .live-dot {
+    position: relative;
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    flex: none;
+    border-radius: 9999px;
+    background: currentColor;
+  }
+  .live-dot::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: currentColor;
+    animation: live-ring 2s var(--ease-out) infinite;
+  }
+  @keyframes live-ring {
+    from {
+      opacity: 0.5;
+      transform: scale(1);
+    }
+    70%,
+    to {
+      opacity: 0;
+      transform: scale(2.6);
+    }
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Faint dotted grid used behind hero panels */
+  .bg-grid {
+    background-image: radial-gradient(
+      color-mix(in srgb, var(--color-text-primary) 9%, transparent) 1px,
+      transparent 1px
+    );
+    background-size: 22px 22px;
+  }
+
+  .text-gradient {
+    background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-accent) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Ant Design refinements that tokens cannot express
+   -------------------------------------------------------------------------- */
+
+/* Primary buttons: subtle top-lit gradient and brand glow */
+.ant-btn.ant-btn-variant-solid.ant-btn-color-primary:not(:disabled) {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0));
+  box-shadow:
+    var(--shadow-brand),
+    inset 0 1px 0 0 rgb(255 255 255 / 0.16);
+}
+.ant-btn.ant-btn-variant-solid.ant-btn-color-primary:not(:disabled):active {
+  box-shadow: inset 0 1px 2px 0 rgb(0 0 0 / 0.2);
+}
+.ant-btn:not(:disabled):active {
+  transform: scale(0.98);
+}
+.ant-btn {
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+/* Table header: small caps label style */
+.ant-table-wrapper .ant-table .ant-table-thead > tr > th {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ant-table-wrapper .ant-table .ant-table-tbody > tr > td {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Modal: blurred backdrop and a crisp ring */
+.ant-modal-mask {
+  backdrop-filter: blur(4px);
+}
+.ant-modal.ant-modal .ant-modal-container {
+  box-shadow:
+    0 0 0 1px var(--color-border),
+    var(--shadow-lg);
+}
+
+/* Cards share the surface look */
+.ant-card.ant-card {
+  box-shadow: var(--shadow-sm), var(--shadow-highlight);
+}
+.ant-card .ant-card-head-title {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.ant-statistic-content,
+.ant-tag {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Skip to main content link for keyboard accessibility */

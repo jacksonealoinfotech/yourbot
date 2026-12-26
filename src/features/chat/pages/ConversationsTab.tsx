@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 
 import { DataTable } from '@/components/data-display/DataTable';
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
+import { SectionHeader } from '@/components/layout/SectionHeader';
 import { Button } from '@/components/ui/Button';
 import { StatusTag } from '@/components/ui/OverlayAndDisplay';
 import { PAGINATION_DEFAULTS } from '@/constants/app.constants';
@@ -82,7 +83,7 @@ export function ConversationsTab() {
       render: (_value, conversation) => (
         <button
           type="button"
-          className="block max-w-md text-left"
+          className="block max-w-full cursor-pointer text-left sm:max-w-64 2xl:max-w-md"
           onClick={() => {
             setOpen(conversation.id);
           }}
@@ -143,24 +144,27 @@ export function ConversationsTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-[var(--color-text-secondary)]">
-          {channel === 'widget'
+      <SectionHeader
+        title="Conversations"
+        description={
+          channel === 'widget'
             ? 'Chats real visitors had with the widget on your website.'
             : channel === 'playground'
               ? 'Your own tests from the playground.'
-              : 'Visitor chats and playground tests.'}
-        </p>
-        <Segmented<ChannelFilter>
-          aria-label="Show conversations from"
-          options={CHANNEL_OPTIONS}
-          value={channel}
-          onChange={(value) => {
-            setChannel(value);
-            setPage(PAGINATION_DEFAULTS.PAGE);
-          }}
-        />
-      </div>
+              : 'Visitor chats and playground tests.'
+        }
+        actions={
+          <Segmented<ChannelFilter>
+            aria-label="Show conversations from"
+            options={CHANNEL_OPTIONS}
+            value={channel}
+            onChange={(value) => {
+              setChannel(value);
+              setPage(PAGINATION_DEFAULTS.PAGE);
+            }}
+          />
+        }
+      />
 
       <DataTable<Conversation>
         rowKey="id"

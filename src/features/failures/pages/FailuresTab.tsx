@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { DailyTrendChart } from '@/components/charts/DailyTrendChart';
 import { ErrorState } from '@/components/feedback/ErrorState';
+import { SectionHeader } from '@/components/layout/SectionHeader';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/OverlayAndDisplay';
@@ -51,10 +52,10 @@ function SummaryNumbers({ summary }: { summary: FailureSummary }) {
       {items.map((item) => (
         <div
           key={item.label}
-          className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-3"
+          className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-4 py-3.5"
         >
           <dt className="text-xs font-medium text-[var(--color-text-muted)]">{item.label}</dt>
-          <dd className="mt-1 text-xl font-semibold tabular-nums text-[var(--color-text-primary)]">
+          <dd className="mt-1 text-2xl font-semibold tracking-tight tabular-nums text-[var(--color-text-primary)]">
             {item.value}
           </dd>
         </div>
@@ -75,23 +76,23 @@ export function FailuresTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-2xl text-sm text-[var(--color-text-secondary)]">
-          Why chatbot calls failed and what to do about it. Reasons marked “You can fix this” need a
-          change on your side, such as an API key or an allowed origin.
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <Segmented<ChannelFilter>
-            aria-label="Show calls from"
-            options={CHANNEL_OPTIONS}
-            value={channel}
-            onChange={(value) => {
-              setChannel(value);
-            }}
-          />
-          <PeriodSelect value={days} onChange={setDays} />
-        </div>
-      </div>
+      <SectionHeader
+        title="Failures"
+        description="Why chatbot calls failed and what to do about it. Reasons marked “You can fix this” need a change on your side, such as an API key or an allowed origin."
+        actions={
+          <>
+            <Segmented<ChannelFilter>
+              aria-label="Show calls from"
+              options={CHANNEL_OPTIONS}
+              value={channel}
+              onChange={(value) => {
+                setChannel(value);
+              }}
+            />
+            <PeriodSelect value={days} onChange={setDays} />
+          </>
+        }
+      />
 
       {summaryQuery.isPending ? (
         <Skeleton paragraph={{ rows: 6 }} />

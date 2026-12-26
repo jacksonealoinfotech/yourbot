@@ -97,7 +97,7 @@ export function ConversationThreadDrawer({
                   />
                 )}
                 <p
-                  className={`text-[11px] text-[var(--color-text-muted)] ${message.role === 'user' ? 'text-right' : ''}`}
+                  className={`text-[11px] text-[var(--color-text-muted)] ${message.role === 'user' ? 'text-right' : 'pl-10'}`}
                 >
                   {formatDateTime(message.created_at)}
                 </p>

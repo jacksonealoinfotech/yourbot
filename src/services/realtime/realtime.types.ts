@@ -7,6 +7,7 @@ import type { Block } from '@/features/blocks/types/block.types';
 import type { Conversation, ConversationChannel } from '@/features/chat/types/chat.types';
 import type { DataSource } from '@/features/data-sources/types/data-source.types';
 import type { FailureEvent } from '@/features/failures/types/failure.types';
+import type { UnansweredQuestion } from '@/features/training/types/training.types';
 import type { IndexingJob, Website } from '@/features/websites/types/website.types';
 
 /** Every domain event arrives in this envelope. */
@@ -33,6 +34,8 @@ export interface RealtimeEventMap {
   'conversation.created': { website_id: string; conversation: Conversation };
   /** Coalesced per conversation: message count and last message time. */
   'conversation.updated': { website_id: string; conversation: Conversation };
+  /** A new question the chatbot could not answer, or one asked again. */
+  'unanswered_question.recorded': { website_id: string; question: UnansweredQuestion };
   /** Coalesced per website: new traffic was recorded. */
   'analytics.changed': { website_id: string; channel: ConversationChannel };
   /** The owner view of the failed call (no technical detail). */

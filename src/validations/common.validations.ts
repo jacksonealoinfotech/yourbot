@@ -6,17 +6,6 @@ export const emailSchema = z
   .min(1, 'Email address is required')
   .pipe(z.email('Enter a valid email address'));
 
-/** Matches the backend `RegisterRequest.password` / `PasswordChangeRequest.new_password` rule. */
-export const passwordSchema = z
-  .string()
-  .min(8, 'Password must be at least 8 characters')
-  .max(128, 'Password must not exceed 128 characters');
-
-export const loginPasswordSchema = z
-  .string()
-  .min(1, 'Password is required')
-  .max(128, 'Password must not exceed 128 characters');
-
 /** Matches the backend `full_name` rule (1-255 characters). */
 export const fullNameSchema = z
   .string()

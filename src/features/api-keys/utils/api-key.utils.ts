@@ -1,4 +1,6 @@
 import type { ApiKey, ApiKeyState } from '@/features/api-keys/types/api-key.types';
+import type { Website } from '@/features/websites/types/website.types';
+import { isWebsiteChatReady, WEBSITE_STATUS_META } from '@/features/websites/utils/website.utils';
 
 export function apiKeyState(key: Pick<ApiKey, 'is_active' | 'revoked_at'>): ApiKeyState {
   if (key.revoked_at !== null) {
@@ -32,48 +34,26 @@ export function upsertApiKey(keys: readonly ApiKey[], key: ApiKey): ApiKey[] {
   return next;
 }
 
-export interface WidgetOptions {
-  title: string;
-  color: string;
-  position: 'right' | 'left';
+/** Why new keys cannot be created yet, or `null` when they can. */
+export function creationBlockedReason(website: Website): string | null {
+  if (website.is_suspended) {
+    return 'This website is suspended, so new keys cannot be created.';
+  }
+  if (!isWebsiteChatReady(website)) {
+    const status = WEBSITE_STATUS_META[website.status].label.toLowerCase();
+    return website.status === 'failed'
+      ? 'Indexing failed, so the chatbot has nothing to answer from. Refresh the website, then create a key once it is ready.'
+      : `The chatbot can be installed once indexing finishes (current status: ${status}). You can create a key as soon as it is ready.`;
+  }
+  return null;
 }
 
-export const DEFAULT_WIDGET_COLOR = '#2563eb';
-
-/** The widget accepts `#rgb` to `#rrggbbaa`; anything else falls back to its default colour. */
-export const WIDGET_COLOR_PATTERN = /^#[0-9a-fA-F]{3,8}$/;
-
-function escapeAttribute(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('"', '&quot;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;');
-}
-
-/**
- * Adds the optional widget attributes (`data-title`, `data-color`, `data-position`) to the
- * snippet the server returned. Defaults are left out, so an untouched snippet stays unchanged.
- */
-export function customizeEmbedSnippet(snippet: string, options: WidgetOptions): string {
-  const attributes: string[] = [];
-  const title = options.title.trim();
-  if (title) {
-    attributes.push(`data-title="${escapeAttribute(title)}"`);
-  }
-  const color = options.color.trim();
-  if (WIDGET_COLOR_PATTERN.test(color) && color.toLowerCase() !== DEFAULT_WIDGET_COLOR) {
-    attributes.push(`data-color="${color}"`);
-  }
-  if (options.position === 'left') {
-    attributes.push('data-position="left"');
-  }
-  if (attributes.length === 0) {
-    return snippet;
-  }
-  const extra = ` ${attributes.join(' ')}`;
-  const insertAt = snippet.search(/\s+defer\b|><\/script>/);
-  return insertAt === -1
-    ? snippet
-    : `${snippet.slice(0, insertAt)}${extra}${snippet.slice(insertAt)}`;
+/** When the widget last used one of the active keys: the only sign that it is installed. */
+export function lastWidgetUse(keys: readonly ApiKey[]): string | null {
+  return keys
+    .filter((key) => apiKeyState(key) === 'active' && key.last_used_at !== null)
+    .reduce<string | null>(
+      (latest, { last_used_at: used }) => (used && (!latest || used > latest) ? used : latest),
+      null,
+    );
 }

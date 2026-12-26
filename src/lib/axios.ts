@@ -45,21 +45,16 @@ const baseRequestConfig = {
  */
 const refreshClient = createAxiosInstance(baseRequestConfig);
 
-/** Endpoints that never carry a bearer token. */
+/**
+ * Endpoints that never carry a bearer token. Their 401 is a business answer (for example a wrong
+ * login code), not an expired session, so it does not trigger a refresh-and-retry either.
+ */
 const PUBLIC_AUTH_ENDPOINTS: readonly string[] = [
-  API_ENDPOINTS.AUTH.LOGIN,
+  API_ENDPOINTS.AUTH.OTP_REQUEST,
+  API_ENDPOINTS.AUTH.OTP_VERIFY,
   API_ENDPOINTS.AUTH.REGISTER,
   API_ENDPOINTS.AUTH.REFRESH,
   API_ENDPOINTS.AUTH.LOGOUT,
-];
-
-/**
- * Endpoints whose 401 is a business answer, not an expired session (for example a wrong
- * current password), so they must not trigger a refresh-and-retry.
- */
-const NO_REFRESH_RETRY_ENDPOINTS: readonly string[] = [
-  ...PUBLIC_AUTH_ENDPOINTS,
-  API_ENDPOINTS.AUTH.CHANGE_PASSWORD,
 ];
 
 function matchesEndpoint(url: string | undefined, endpoints: readonly string[]): boolean {
@@ -159,7 +154,7 @@ apiClient.interceptors.response.use(
       status === HTTP_STATUS.UNAUTHORIZED &&
       originalRequest &&
       !originalRequest.hasRetried &&
-      !matchesEndpoint(originalRequest.url, NO_REFRESH_RETRY_ENDPOINTS) &&
+      !matchesEndpoint(originalRequest.url, PUBLIC_AUTH_ENDPOINTS) &&
       tokenService.hasSession()
     ) {
       originalRequest.hasRetried = true;

@@ -1,4 +1,3 @@
-import { MotionConfig } from 'motion/react';
 import { type ReactNode, useEffect } from 'react';
 import { Toaster } from 'sonner';
 
@@ -55,22 +54,43 @@ function ThemedToaster() {
   const mode = useThemeMode();
   const resolved = resolveThemeMode(mode);
 
-  return <Toaster richColors position="top-right" theme={resolved} closeButton />;
+  return (
+    <Toaster
+      position="bottom-right"
+      theme={resolved}
+      closeButton
+      toastOptions={{
+        style: {
+          background: 'var(--color-bg-elevated)',
+          borderColor: 'var(--color-border)',
+          color: 'var(--color-text-primary)',
+          borderRadius: 'var(--radius-lg)',
+          boxShadow: 'var(--shadow-lg)',
+          fontFamily: 'var(--font-sans)',
+        },
+        classNames: {
+          description: '!text-[var(--color-text-secondary)]',
+          success: '[&_[data-icon]]:text-[var(--color-success)]',
+          error: '[&_[data-icon]]:text-[var(--color-error)]',
+          warning: '[&_[data-icon]]:text-[var(--color-warning)]',
+          info: '[&_[data-icon]]:text-[var(--color-primary)]',
+        },
+      }}
+    />
+  );
 }
 
 export function AppProviders({ children }: AppProvidersProps) {
   return (
     <ErrorBoundary>
-      <MotionConfig reducedMotion="user">
-        <ThemeProvider>
-          <QueryProvider>
-            <AuthSessionInitializer>
-              <RealtimeProvider>{children}</RealtimeProvider>
-            </AuthSessionInitializer>
-            <ThemedToaster />
-          </QueryProvider>
-        </ThemeProvider>
-      </MotionConfig>
+      <ThemeProvider>
+        <QueryProvider>
+          <AuthSessionInitializer>
+            <RealtimeProvider>{children}</RealtimeProvider>
+          </AuthSessionInitializer>
+          <ThemedToaster />
+        </QueryProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }

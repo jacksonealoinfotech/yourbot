@@ -1,21 +1,19 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { API_ENDPOINTS, HTTP_STATUS } from '@/constants/api.constants';
 import { RegisterPage } from '@/features/auth/pages/RegisterPage';
 import { useAuthStore } from '@/stores/auth.store';
 
-import { baseUrl, errorEnvelope } from '../mocks/handlers';
+import { baseUrl, errorEnvelope, mockTokens, mockUser } from '../mocks/handlers';
 import { server } from '../mocks/server';
 import { renderWithProviders } from '../utils/render';
 
 async function fillForm(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText(/full name/i), 'Taylor Owner');
   await user.type(screen.getByLabelText(/email address/i), 'owner@example.com');
-  await user.type(screen.getByLabelText(/^password/i), 'long-enough-pw');
-  await user.type(screen.getByLabelText(/confirm password/i), 'long-enough-pw');
   await user.click(screen.getByRole('button', { name: /create account/i }));
 }
 
@@ -24,7 +22,17 @@ describe('RegisterPage', () => {
     useAuthStore.getState().clearSession();
   });
 
-  it('creates the account and starts a session', async () => {
+  it('creates the account without a password and starts a session', async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.post(`${baseUrl}${API_ENDPOINTS.AUTH.REGISTER}`, async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json(
+          { user: mockUser(), tokens: mockTokens() },
+          { status: HTTP_STATUS.CREATED },
+        );
+      }),
+    );
     const user = userEvent.setup();
     renderWithProviders(<RegisterPage />);
 
@@ -34,16 +42,7 @@ describe('RegisterPage', () => {
       expect(useAuthStore.getState().status).toBe('authenticated');
     });
     expect(useAuthStore.getState().user?.email).toBe('owner@example.com');
-  });
-
-  it('enforces the backend password length (8-128)', async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<RegisterPage />);
-
-    await user.type(screen.getByLabelText(/^password/i), 'short');
-    await user.click(screen.getByRole('button', { name: /create account/i }));
-
-    expect(await screen.findByText('Password must be at least 8 characters')).toBeInTheDocument();
+    expect(bodies).toEqual([{ full_name: 'Taylor Owner', email: 'owner@example.com' }]);
   });
 
   it('shows an already-registered email on the email field', async () => {

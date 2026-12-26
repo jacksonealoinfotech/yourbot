@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { ApiErrorAlert } from '@/components/feedback/ApiErrorAlert';
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
 import { FormInput } from '@/components/forms';
+import { SectionHeader } from '@/components/layout/SectionHeader';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ROUTES } from '@/constants/route.constants';
@@ -72,6 +73,10 @@ export function WebsiteSettingsTab() {
 
   return (
     <div className="space-y-5">
+      <SectionHeader
+        title="Settings"
+        description="The website's name in this panel, and how its pages are read."
+      />
       <Card title="General and crawl settings">
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
           {updateMutation.isError ? (

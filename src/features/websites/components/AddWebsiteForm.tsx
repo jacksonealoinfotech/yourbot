@@ -36,7 +36,8 @@ const SERVER_FIELDS = ['url', 'name', ...CRAWL_FIELD_NAMES] as const;
 
 export interface AddWebsiteFormProps {
   onCreated: (result: WebsiteCreatedResponse) => void;
-  onCancel: () => void;
+  /** Without it there is no Cancel button. */
+  onCancel?: () => void;
 }
 
 export function AddWebsiteForm({ onCreated, onCancel }: AddWebsiteFormProps) {
@@ -157,9 +158,11 @@ export function AddWebsiteForm({ onCreated, onCancel }: AddWebsiteFormProps) {
       />
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button variant="outline" onClick={onCancel} disabled={isBusy}>
-          Cancel
-        </Button>
+        {onCancel ? (
+          <Button variant="outline" onClick={onCancel} disabled={isBusy}>
+            Cancel
+          </Button>
+        ) : null}
         <Button variant="primary" htmlType="submit" loading={isBusy}>
           Add website
         </Button>

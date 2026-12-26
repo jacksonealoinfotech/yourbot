@@ -30,7 +30,7 @@ export function Card({ className, padded = true, styles, ...props }: CardProps) 
   return (
     <AntCard
       className={cn(
-        'border border-[var(--color-border)] bg-[var(--color-bg-surface)] shadow-[var(--shadow-xs)]',
+        'rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-bg-surface)]',
         className,
       )}
       styles={resolvedStyles}

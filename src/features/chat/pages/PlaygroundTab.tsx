@@ -1,14 +1,21 @@
 import { Alert, Switch } from 'antd';
-import { MessageSquarePlus, Microscope, Send, Square } from 'lucide-react';
+import { MessageSquarePlus, Microscope, Send, Sparkles, Square } from 'lucide-react';
 import { type KeyboardEvent, type SyntheticEvent, useEffect, useId, useRef, useState } from 'react';
 
+import { SectionHeader } from '@/components/layout/SectionHeader';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Textarea } from '@/components/ui/Input';
-import { AssistantMessage, UserMessage } from '@/features/chat/components/AssistantMessage';
+import {
+  AssistantMessage,
+  TypingIndicator,
+  UserMessage,
+} from '@/features/chat/components/AssistantMessage';
 import { ExplainPanel } from '@/features/chat/components/ExplainPanel';
+import { SuggestedQuestions } from '@/features/chat/components/SuggestedQuestions';
 import { useExplainQuestion } from '@/features/chat/hooks/useExplainQuestion';
 import { type PlaygroundTurn, usePlaygroundChat } from '@/features/chat/hooks/usePlaygroundChat';
+import { useStarterQuestionsQuery } from '@/features/websites/hooks/useWebsites';
 import { useWebsiteDetailContext } from '@/features/websites/pages/websiteDetailContext';
 import type { Website } from '@/features/websites/types/website.types';
 import { isWebsiteChatReady, WEBSITE_STATUS_META } from '@/features/websites/utils/website.utils';
@@ -57,7 +64,7 @@ function TurnView({
     <li className="space-y-3">
       <UserMessage text={turn.question} />
       {turn.status === 'streaming' && !turn.answer ? (
-        <p className="text-sm text-[var(--color-text-muted)]">Thinking…</p>
+        <TypingIndicator />
       ) : (
         <AssistantMessage
           text={turn.answer || (turn.status === 'error' ? 'No answer.' : '')}
@@ -82,6 +89,7 @@ export function PlaygroundTab() {
   const { website } = useWebsiteDetailContext();
   const { turns, isStreaming, send, stop, reset } = usePlaygroundChat(website.id);
   const explain = useExplainQuestion(website.id);
+  const startersQuery = useStarterQuestionsQuery(website.id);
   const [explainMode, setExplainMode] = useState(false);
   const explainSwitchId = useId();
   const [draft, setDraft] = useState('');
@@ -125,6 +133,10 @@ export function PlaygroundTab() {
 
   return (
     <div className="space-y-4">
+      <SectionHeader
+        title="Playground"
+        description="Ask what your visitors would ask. Answers come only from your website's content, exactly as the widget would give them. These chats are listed under Conversations as playground tests."
+      />
       {reason ? (
         <Alert type="info" showIcon title="Not available yet" description={reason} />
       ) : null}
@@ -161,11 +173,12 @@ export function PlaygroundTab() {
             Explain answer
           </label>
         </div>
-        <p className="mb-4 text-sm text-[var(--color-text-secondary)]">
-          {explainMode
-            ? 'Explain mode answers one question at a time and shows how the answer was built. Nothing is saved, cached or counted, and your conversation is kept for when you switch back.'
-            : "Ask what your visitors would ask. Answers come only from your website's content, exactly as the widget would give them. These chats are listed under Conversations as playground tests."}
-        </p>
+        {explainMode ? (
+          <p className="mb-4 text-sm text-[var(--color-text-secondary)]">
+            Explain mode answers one question at a time and shows how the answer was built. Nothing
+            is saved, cached or counted, and your conversation is kept for when you switch back.
+          </p>
+        ) : null}
 
         {explainMode ? (
           <div
@@ -183,12 +196,34 @@ export function PlaygroundTab() {
         ) : (
           <div
             ref={scrollRef}
-            className="max-h-[60vh] min-h-48 overflow-y-auto rounded-md bg-[var(--color-bg-muted)] p-4"
+            className="h-[52vh] min-h-80 overflow-y-auto rounded-xl bg-[var(--color-bg-canvas)] p-4 sm:p-5"
           >
             {turns.length === 0 ? (
-              <p className="py-12 text-center text-sm text-[var(--color-text-muted)]">
-                No messages yet. Ask your first question below.
-              </p>
+              <div className="flex min-h-full flex-col items-center justify-center gap-4 text-center">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--color-primary-subtle)] text-[var(--color-primary)]">
+                  <Sparkles className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-sm font-medium text-[var(--color-text-primary)]">
+                    Ask your first question
+                  </p>
+                  <p className="mt-1 text-sm text-[var(--color-text-muted)]">
+                    {reason
+                      ? 'You can start once the chatbot is ready.'
+                      : startersQuery.data?.questions.length
+                        ? 'Type below, or start with one of these.'
+                        : 'Type it below.'}
+                  </p>
+                </div>
+                {reason ? null : (
+                  <div className="[&_ul]:justify-center">
+                    <SuggestedQuestions
+                      questions={startersQuery.data?.questions ?? []}
+                      onSelect={submit}
+                    />
+                  </div>
+                )}
+              </div>
             ) : (
               <ol className="space-y-5" aria-label="Conversation">
                 {turns.map((turn) => (

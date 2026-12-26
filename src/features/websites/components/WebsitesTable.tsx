@@ -1,6 +1,6 @@
 import type { TableColumnsType } from 'antd';
 import { Plus } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 import { ExternalLink } from '@/components/common/ExternalLink';
 import { DataTable } from '@/components/data-display/DataTable';
@@ -99,10 +99,22 @@ export function WebsitesTable({
   onPageChange,
   onAddClick,
 }: WebsitesTableProps) {
+  const navigate = useNavigate();
+
   return (
     <DataTable<Website>
       rowKey="id"
       columns={columns}
+      rowClassName="cursor-pointer"
+      onRow={(website) => ({
+        // The whole row opens the website; the name stays a real link for keyboard and
+        // middle-click users. Clicks on links inside the row (the name, the external
+        // domain) keep their own behaviour.
+        onClick: (event) => {
+          if ((event.target as HTMLElement).closest('a')) return;
+          void navigate(websitePath(website.id));
+        },
+      })}
       dataSource={data?.items ?? []}
       pagination={data?.meta}
       onPageChange={onPageChange}

@@ -95,7 +95,7 @@ describe('ApiKeysTab', () => {
     expect(screen.getByRole('button', { name: /create api key/i })).toBeDisabled();
   });
 
-  it('shows the new key and snippet once, and forgets them after Done', async () => {
+  it('shows the new key once, and forgets it after Done', async () => {
     const requests: { body: unknown; idempotencyKey: string | null }[] = [];
     server.use(
       http.post(api(API_ENDPOINTS.API_KEYS.LIST(WEBSITE_ID)), async ({ request }) => {
@@ -123,16 +123,10 @@ describe('ApiKeysTab', () => {
     expect(requests[0]?.idempotencyKey).toMatch(/^[0-9a-f-]{36}$/);
     expect(within(modal).getByText(/only time the key is shown/i)).toBeInTheDocument();
     expect(within(modal).getByLabelText('API key')).toHaveValue(SECRET);
-    expect(within(modal).getByLabelText('Embed snippet')).toHaveValue(snippetFor(SECRET));
 
     await user.click(within(modal).getByRole('button', { name: /copy api key/i }));
     expect(writeText).toHaveBeenCalledWith(SECRET);
     expect(await within(modal).findByText('Copied to the clipboard.')).toBeInTheDocument();
-
-    await user.type(within(modal).getByLabelText('Title'), 'Help');
-    expect(within(modal).getByLabelText('Embed snippet')).toHaveValue(
-      snippetFor(SECRET).replace(' defer', ' data-title="Help" defer'),
-    );
 
     const done = within(modal).getByRole('button', { name: 'Done' });
     expect(done).toBeDisabled();

@@ -1,3 +1,4 @@
+import '@fontsource-variable/inter';
 import '@/assets/fonts/fonts.css';
 import '@/styles/globals.css';
 

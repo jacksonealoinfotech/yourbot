@@ -56,6 +56,7 @@ REST responses.
 | `job.finished` | `{website_id, job}` (`COMPLETED` / `PARTIALLY_COMPLETED` / `FAILED` / `CANCELLED`) | Progress screen, job history, toast |
 | `api_key.created` / `api_key.updated` / `api_key.revoked` | `{website_id, key: ApiKeyResponse}`, never the secret | API keys screen |
 | `conversation.created` | `{website_id, conversation: ConversationResponse}` | Conversations list (new visitor chat) |
+| `unanswered_question.recorded` | `{website_id, question: UnansweredQuestionResponse}` | Unanswered questions list (new or asked again) |
 | `conversation.updated` ⏱ | `{website_id, conversation}` (message count, last message time) | That conversation row; open thread: refetch messages |
 | `analytics.changed` ⏱ | `{website_id, channel}` | Refetch the analytics and visitors screens if they are open |
 | `failure.recorded` | `{website_id, failure: FailureEventOut}` (reason, title, hint, HTTP status, visitor, IP, origin) | Failures feed (prepend); refetch the failure summary |

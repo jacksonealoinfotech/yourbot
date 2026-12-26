@@ -1,4 +1,3 @@
-import { Alert } from 'antd';
 import { Clock, Contact, FileText, Layers } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -7,10 +6,10 @@ import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/OverlayAndDisplay';
 import { WEBSITE_TABS, websitePath } from '@/constants/route.constants';
 import { ChatbotHealthCard } from '@/features/chatbot-health/components/ChatbotHealthCard';
+import { SetupChecklist } from '@/features/dashboard/components/SetupChecklist';
 import { JobProgress } from '@/features/websites/components/JobProgress';
 import { useWebsiteDetailContext } from '@/features/websites/pages/websiteDetailContext';
 import type { CrawlSettingsOut } from '@/features/websites/types/website.types';
-import { isWebsiteChatReady } from '@/features/websites/utils/website.utils';
 import { formatDateTime, formatRelativeTime } from '@/utils/date.utils';
 
 const numberFormatter = new Intl.NumberFormat();
@@ -42,18 +41,11 @@ export function WebsiteOverviewTab() {
 
   return (
     <div className="space-y-5">
-      {!isWebsiteChatReady(website) && !website.is_suspended ? (
-        <Alert
-          type="info"
-          showIcon
-          title="The chatbot isn't ready yet"
-          description="It starts answering once the first indexing job finishes."
-        />
-      ) : null}
+      <SetupChecklist website={website} />
 
       <ChatbotHealthCard websiteId={website.id} />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 2xl:grid-cols-4">
         <StatCard
           title="Pages indexed"
           value={numberFormatter.format(website.page_count)}

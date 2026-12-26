@@ -1,8 +1,9 @@
-import { Alert, type TableColumnsType } from 'antd';
+import type { TableColumnsType } from 'antd';
 import { useState } from 'react';
 
 import { ExternalLink } from '@/components/common/ExternalLink';
 import { DataTable } from '@/components/data-display/DataTable';
+import { SectionHeader } from '@/components/layout/SectionHeader';
 import { StatusTag } from '@/components/ui/OverlayAndDisplay';
 import { PAGINATION_DEFAULTS } from '@/constants/app.constants';
 import { useWebsiteContactsQuery } from '@/features/websites/hooks/useWebsites';
@@ -60,11 +61,9 @@ export function WebsiteContactsTab() {
 
   return (
     <div className="space-y-4">
-      <Alert
-        type="info"
-        showIcon
-        title="These are the only contact details your chatbot will ever offer"
-        description="They were found on your website while it was crawled. To change them, update your website and refresh it."
+      <SectionHeader
+        title="Contacts"
+        description="These are the only contact details your chatbot will ever offer. They were found on your website while it was crawled. To change them, update your website and refresh it."
       />
       <DataTable<WebsiteContact>
         rowKey="id"

@@ -43,21 +43,11 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
+            // Only the framework is grouped. antd and recharts are left to per-route splitting:
+            // forcing them into one chunk made every page, even login, download all of both.
             {
               name: 'vendor-react',
-              test: /node_modules\/(react|react-dom|react-router)/,
-            },
-            {
-              name: 'vendor-antd',
-              test: /node_modules\/(antd|@ant-design)/,
-            },
-            {
-              name: 'vendor-charts',
-              test: /node_modules\/(recharts|d3-)/,
-            },
-            {
-              name: 'vendor-data',
-              test: /node_modules\/(@tanstack|axios|zustand)/,
+              test: /node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//,
             },
           ],
         },
