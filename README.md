@@ -1,6 +1,6 @@
-# Website AI Chatbot — User panel
+# Your Bot — User panel
 
-The signed-in panel of the Website AI Chatbot platform. A website owner adds their site, watches it
+The signed-in panel of the Your Bot platform. A website owner adds their site, watches it
 being crawled and indexed live, creates an API key, tests the
 chatbot in a playground, reads visitor conversations, follows usage analytics, sees why calls failed
 and how to fix them, and blocks abusive visitors.
@@ -66,7 +66,7 @@ client bundle, so **never put secrets in them**.
 | -------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------- |
 | `VITE_API_BASE_URL`        | `http://localhost:8000/api/v1` | REST base URL including `/api/v1`. The realtime socket URL is derived from it (`http` → `ws`, `https` → `wss`) |
 | `VITE_API_TIMEOUT_MS`      | `15000`                        | Request timeout                                                                                                |
-| `VITE_APP_NAME`            | `Website AI Chatbot`           | Display name                                                                                                   |
+| `VITE_APP_NAME`            | `Your Bot`                     | Display name                                                                                                   |
 | `VITE_APP_VERSION`         | `1.0.0`                        | Version shown in the footer                                                                                    |
 | `VITE_APP_ENV`             | `development`                  | `development` \| `staging` \| `production` \| `test`                                                           |
 | `VITE_ENABLE_REGISTRATION` | `true`                         | Show sign-up                                                                                                   |
@@ -233,3 +233,5 @@ For deeper architectural details, read:
 - [docs/COMPONENT_GUIDELINES.md](./docs/COMPONENT_GUIDELINES.md)
 - [docs/CONTRIBUTING.md](./docs/CONTRIBUTING.md)
 - Backend contract: [docs/backend/openapi.json](./docs/backend/openapi.json), [docs/backend/realtime.md](./docs/backend/realtime.md)
+
+# yourbot

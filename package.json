@@ -2,7 +2,7 @@
   "name": "chatbot-user",
   "private": true,
   "version": "1.0.0",
-  "description": "User panel of the Website AI Chatbot Platform.",
+  "description": "User panel of the Your Bot platform.",
   "type": "module",
   "scripts": {
     "dev": "vite",
