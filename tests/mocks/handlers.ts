@@ -27,12 +27,11 @@ export function mockUser(overrides: Partial<AuthUser> = {}): AuthUser {
 
 let tokenCounter = 0;
 
-/** A distinct token pair per call, like the backend's rotating refresh tokens. */
+/** A distinct access credential per call. */
 export function mockTokens(overrides: Partial<TokenResponse> = {}): TokenResponse {
   tokenCounter += 1;
   return {
     access_token: `access-${tokenCounter}`,
-    refresh_token: `refresh-${tokenCounter}`,
     token_type: 'bearer',
     expires_in: 900,
     ...overrides,
@@ -59,29 +58,37 @@ export const handlers = [
     HttpResponse.json({ message: 'If the account exists, a code was sent.', expires_in: 600 }),
   ),
 
-  http.post(`${baseUrl}${API_ENDPOINTS.AUTH.OTP_VERIFY}`, async ({ request }) => {
-    const body = (await request.json()) as { email?: string; code?: string };
-    if (body.code !== MOCK_CODE) {
-      return errorEnvelope(
-        HTTP_STATUS.UNAUTHORIZED,
-        'AUTHENTICATION_FAILED',
-        'Invalid or expired code.',
+  http.post(
+    `${window.location.origin}/api/v1${API_ENDPOINTS.AUTH.OTP_VERIFY}`,
+    async ({ request }) => {
+      const body = (await request.json()) as { email?: string; code?: string };
+      if (body.code !== MOCK_CODE) {
+        return errorEnvelope(
+          HTTP_STATUS.UNAUTHORIZED,
+          'AUTHENTICATION_FAILED',
+          'Invalid or expired code.',
+        );
+      }
+      return HttpResponse.json(mockTokens());
+    },
+  ),
+
+  http.post(
+    `${window.location.origin}/api/v1${API_ENDPOINTS.AUTH.REGISTER}`,
+    async ({ request }) => {
+      const body = (await request.json()) as { email: string; full_name: string };
+      return HttpResponse.json(
+        { user: mockUser({ email: body.email, full_name: body.full_name }), tokens: mockTokens() },
+        { status: HTTP_STATUS.CREATED },
       );
-    }
-    return HttpResponse.json(mockTokens());
-  }),
+    },
+  ),
 
-  http.post(`${baseUrl}${API_ENDPOINTS.AUTH.REGISTER}`, async ({ request }) => {
-    const body = (await request.json()) as { email: string; full_name: string };
-    return HttpResponse.json(
-      { user: mockUser({ email: body.email, full_name: body.full_name }), tokens: mockTokens() },
-      { status: HTTP_STATUS.CREATED },
-    );
-  }),
+  http.post(`${window.location.origin}/api/v1${API_ENDPOINTS.AUTH.REFRESH}`, () =>
+    HttpResponse.json(mockTokens()),
+  ),
 
-  http.post(`${baseUrl}${API_ENDPOINTS.AUTH.REFRESH}`, () => HttpResponse.json(mockTokens())),
-
-  http.post(`${baseUrl}${API_ENDPOINTS.AUTH.LOGOUT}`, () =>
+  http.post(`${window.location.origin}/api/v1${API_ENDPOINTS.AUTH.LOGOUT}`, () =>
     HttpResponse.json({ message: 'Successfully logged out.' }),
   ),
 

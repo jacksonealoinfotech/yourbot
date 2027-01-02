@@ -7,16 +7,18 @@ import {
 
 import { appConfig } from '@/config/app.config';
 import { API_ENDPOINTS, API_HEADERS, HTTP_STATUS } from '@/constants/api.constants';
+import { logoutPending, sessionClient, withSessionLock } from '@/lib/session';
 import { tokenService } from '@/services/token.service';
-import type { RefreshTokenRequest, TokenResponse } from '@/types';
+import type { TokenResponse } from '@/types';
 import { createApiError, normalizeApiError } from '@/utils/error.utils';
 
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   hasRetried?: boolean;
+  generation?: number;
 }
 
 /** Why the session ended without the user signing out. */
-export type SessionEndReason = 'expired' | 'account_disabled';
+export type SessionEndReason = 'expired' | 'account_disabled' | 'logout';
 
 type SessionExpiredCallback = (reason: SessionEndReason) => void;
 
@@ -40,28 +42,8 @@ const baseRequestConfig = {
   },
 };
 
-/**
- * Isolated refresh client without interceptors to prevent infinite 401 loops.
- */
-const refreshClient = createAxiosInstance(baseRequestConfig);
-
-/**
- * Endpoints that never carry a bearer token. Their 401 is a business answer (for example a wrong
- * login code), not an expired session, so it does not trigger a refresh-and-retry either.
- */
-const PUBLIC_AUTH_ENDPOINTS: readonly string[] = [
-  API_ENDPOINTS.AUTH.OTP_REQUEST,
-  API_ENDPOINTS.AUTH.OTP_VERIFY,
-  API_ENDPOINTS.AUTH.REGISTER,
-  API_ENDPOINTS.AUTH.REFRESH,
-  API_ENDPOINTS.AUTH.LOGOUT,
-];
-
-function matchesEndpoint(url: string | undefined, endpoints: readonly string[]): boolean {
-  if (!url) {
-    return false;
-  }
-  return endpoints.some((endpoint) => url.includes(endpoint));
+function isPublic(url?: string) {
+  return url === API_ENDPOINTS.AUTH.OTP_REQUEST;
 }
 
 /** Ends the session (tokens and app state) and lets the app tell the user why. */
@@ -70,44 +52,45 @@ export function endSession(reason: SessionEndReason): void {
   onSessionExpiredCallback?.(reason);
 }
 
-function expireSession(): void {
-  endSession('expired');
-}
-
-async function performRefresh(): Promise<string> {
-  const refreshToken = tokenService.getRefreshToken();
-  if (!refreshToken) {
-    throw createApiError({
-      message: 'Your session has expired. Please sign in again.',
-      status: HTTP_STATUS.UNAUTHORIZED,
-      code: 'SESSION_EXPIRED',
-    });
-  }
-
-  try {
-    const payload: RefreshTokenRequest = { refresh_token: refreshToken };
-    const response = await refreshClient.post<TokenResponse>(API_ENDPOINTS.AUTH.REFRESH, payload);
-    // Refresh tokens rotate: always keep the newest pair.
-    tokenService.setTokens(response.data);
-    return response.data.access_token;
-  } catch (error: unknown) {
-    const apiError = normalizeApiError(error);
-    // A rejected refresh token ends the session. Network failures keep it, so a retry can recover.
-    if (!apiError.isNetworkError && apiError.status < HTTP_STATUS.INTERNAL_SERVER_ERROR) {
-      expireSession();
-    }
-    throw apiError;
-  }
-}
-
 let inFlightRefresh: Promise<string> | null = null;
+let failure: { generation: number; error: ReturnType<typeof normalizeApiError> } | undefined;
 
-/**
- * Single-flight refresh: concurrent callers share one `/auth/refresh` request, because presenting
- * an already-rotated refresh token revokes the whole session family.
- */
+export function retryRefresh() {
+  failure = undefined;
+  return refreshAccessToken();
+}
+
 export function refreshAccessToken(): Promise<string> {
-  inFlightRefresh ??= performRefresh().finally(() => {
+  const generation = tokenService.generation;
+  if (failure?.generation === generation) return Promise.reject(failure.error);
+  const checkActive = () => {
+    if (generation !== tokenService.generation || logoutPending()) {
+      throw createApiError({ status: 401, code: 'SESSION_ENDED', message: 'Signed out.' });
+    }
+  };
+  inFlightRefresh ??= withSessionLock(async () => {
+    checkActive();
+    try {
+      const { data } = await sessionClient.post<TokenResponse>(API_ENDPOINTS.AUTH.REFRESH);
+      checkActive();
+      if (!data.access_token || !Number.isFinite(data.expires_in))
+        throw new Error('Invalid session response');
+      tokenService.setTokens(data);
+      return data.access_token;
+    } catch (error) {
+      const apiError = normalizeApiError(error);
+      if (generation === tokenService.generation) {
+        if (apiError.status === 401) endSession('expired');
+        else {
+          // Query retries and socket reconnects must never replay a failed rotation.
+          failure = { generation, error: apiError };
+          if (tokenService.hasSession())
+            window.dispatchEvent(new CustomEvent('session-refresh-failed', { detail: apiError }));
+        }
+      }
+      throw apiError;
+    }
+  }).finally(() => {
     inFlightRefresh = null;
   });
   return inFlightRefresh;
@@ -135,8 +118,12 @@ export function idempotencyHeaders(): Record<string, string> {
 export const apiClient: AxiosInstance = createAxiosInstance(baseRequestConfig);
 
 apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
-  if (!matchesEndpoint(config.url, PUBLIC_AUTH_ENDPOINTS)) {
-    const token = await getValidAccessToken();
+  if (!isPublic(config.url)) {
+    const request = config as RetryableRequestConfig;
+    request.generation ??= tokenService.generation;
+    const token = request.hasRetried ? tokenService.getAccessToken() : await getValidAccessToken();
+    if (request.generation !== tokenService.generation)
+      throw createApiError({ status: 401, code: 'SESSION_ENDED', message: 'Signed out.' });
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -154,7 +141,8 @@ apiClient.interceptors.response.use(
       status === HTTP_STATUS.UNAUTHORIZED &&
       originalRequest &&
       !originalRequest.hasRetried &&
-      !matchesEndpoint(originalRequest.url, PUBLIC_AUTH_ENDPOINTS) &&
+      originalRequest.generation === tokenService.generation &&
+      !isPublic(originalRequest.url) &&
       tokenService.hasSession()
     ) {
       originalRequest.hasRetried = true;

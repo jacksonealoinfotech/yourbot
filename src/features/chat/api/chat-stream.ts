@@ -8,6 +8,7 @@ import type {
 } from '@/features/chat/types/chat.types';
 import { getValidAccessToken, refreshAccessToken } from '@/lib/axios';
 import { type SseMessage, SseParser } from '@/services/sse/sse.parser';
+import { tokenService } from '@/services/token.service';
 import { createApiError, createApiErrorFromResponse } from '@/utils/error.utils';
 
 export interface ChatStreamHandlers {
@@ -43,8 +44,12 @@ function isAbortError(error: unknown): boolean {
   return error instanceof DOMException && error.name === 'AbortError';
 }
 
-async function post(url: string, body: ChatRequest, signal?: AbortSignal): Promise<Response> {
-  const token = await getValidAccessToken();
+async function post(
+  url: string,
+  body: ChatRequest,
+  token: string | null,
+  signal?: AbortSignal,
+): Promise<Response> {
   return fetch(url, {
     method: 'POST',
     headers: {
@@ -74,10 +79,17 @@ export async function streamChat(
   const url = `${appConfig.api.baseUrl}${API_ENDPOINTS.CHAT.STREAM(websiteId)}`;
   let response: Response;
   try {
-    response = await post(url, request, signal);
-    if (response.status === HTTP_STATUS.UNAUTHORIZED) {
-      await refreshAccessToken();
-      response = await post(url, request, signal);
+    const generation = tokenService.generation;
+    const token = await getValidAccessToken();
+    response = await post(url, request, token, signal);
+    if (
+      response.status === HTTP_STATUS.UNAUTHORIZED &&
+      token &&
+      generation === tokenService.generation
+    ) {
+      const current = tokenService.getAccessToken();
+      const next = current && current !== token ? current : await refreshAccessToken();
+      response = await post(url, request, next, signal);
     }
   } catch (error: unknown) {
     if (isAbortError(error)) {

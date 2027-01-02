@@ -58,7 +58,7 @@ test.describe('Happy path (real backend)', () => {
       await expect(page.getByRole('progressbar', { name: 'Indexing progress' })).toBeVisible({
         timeout: 60_000,
       });
-      // Pushed over the realtime socket: no reload in between (a reload would sign out).
+      // Pushed over the realtime socket: no reload in between.
       await expect(page.getByText(/^(Ready|Partially ready)$/).first()).toBeVisible({
         timeout: INDEXING_TIMEOUT_MS,
       });

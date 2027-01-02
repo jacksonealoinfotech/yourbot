@@ -23,7 +23,7 @@ export interface RealtimeClientOptions {
   /** A valid access token (refreshed first when close to expiry), or `null` when signed out. */
   getToken: () => Promise<string | null>;
   /** Forces a token refresh; used after a 4401 close. */
-  refreshToken: () => Promise<unknown>;
+  refreshAccessToken: () => Promise<unknown>;
   onEvent: (message: RealtimeMessage) => void;
   /** Called after every reconnect: events sent while disconnected are not replayed. */
   onReconnected: () => void;
@@ -140,7 +140,7 @@ export class RealtimeClient {
     if (this.refreshBeforeConnect) {
       this.refreshBeforeConnect = false;
       try {
-        await this.options.refreshToken();
+        await this.options.refreshAccessToken();
       } catch {
         // A rejected refresh ends the session (the provider then stops this client);
         // a network failure is retried with backoff.

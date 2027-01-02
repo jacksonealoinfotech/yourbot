@@ -87,10 +87,12 @@ client bundle, so **never put secrets in them**.
    before it opens):
 
    ```env
-   ALLOWED_CORS_ORIGINS=http://localhost:5173,http://localhost:4173
+   ALLOWED_CORS_ORIGINS=http://localhost:5173,http://localhost:4173,https://yourbot-84ll.vercel.app
    ```
 
-   `5173` is `npm run dev`; `4173` is `npm run preview` and the Playwright tests.
+   Use only the origins served by that backend. Development uses port 5173 and preview
+   and Playwright use 4173. Production uses `https://yourbot-84ll.vercel.app` without a
+   trailing slash. Each preview hostname or alternate port needs its own exact entry.
 
 3. Check that the backend is fully up. Every check must be `healthy`; with Redis or the vector
    store down, indexing never finishes and the playground cannot answer:
@@ -107,8 +109,8 @@ Notes:
 - Interactive API docs: <http://localhost:8000/docs>.
 - Live indexing progress needs `REDIS_ENABLED=true` on the backend: the worker publishes its
   progress through Redis.
-- Tokens are kept in memory only, so **reloading the page signs you out**. Navigate inside the app
-  instead; the session renews itself silently while the tab is open.
+- Reloading a protected URL restores the session from a host-only HttpOnly cookie.
+  See [deployment checks](docs/API_GUIDELINES.md#browser-sessions).
 
 ## Available Commands
 
@@ -193,8 +195,8 @@ src/
 
 ## Security
 
-- Access and refresh tokens live in memory only; concurrent 401s share a single refresh, because
-  the backend revokes the whole session when an old refresh token is reused.
+- The access token lives in memory. Concurrent 401s share a refresh and Web Locks
+  serialize cookie rotation across tabs when supported.
 - An API key is shown once, from component state only. It is never stored, cached after the modal
   closes, logged or put in a URL.
 - Bot text is rendered as plain text, never as HTML. Action links are rendered only when their

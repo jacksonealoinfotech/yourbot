@@ -5,20 +5,14 @@ const EXPIRY_SKEW_MS = 30_000;
 
 type TokenListener = (accessToken: string | null) => void;
 
-/**
- * In-memory token manager.
- *
- * Security notes:
- * - Access and refresh tokens are NEVER persisted to localStorage or sessionStorage, which are
- *   readable by any XSS payload. A page reload or a new tab therefore requires signing in again.
- * - The backend rotates the refresh token on every `/auth/refresh`; reusing an old one revokes
- *   the whole session family, so `setTokens` must always be called with the newest pair.
- * - Tokens are never logged; listeners receive the access token only to re-authenticate the
- *   realtime socket.
- */
+/** Only the access credential is visible to JavaScript. */
 class TokenService {
   private accessToken: string | null = null;
-  private refreshToken: string | null = null;
+  // Invalidate pending requests on sign-out, even during initial hydration.
+  private epoch = 0;
+  get generation() {
+    return this.epoch;
+  }
   private expiresAt: number | null = null;
   private readonly listeners = new Set<TokenListener>();
 
@@ -30,12 +24,8 @@ class TokenService {
     return this.accessToken;
   }
 
-  getRefreshToken(): string | null {
-    return this.refreshToken;
-  }
-
   hasSession(): boolean {
-    return this.refreshToken !== null;
+    return this.accessToken !== null;
   }
 
   /** True when the access token is missing or expires within the refresh skew. */
@@ -48,15 +38,14 @@ class TokenService {
 
   setTokens(tokens: TokenResponse): void {
     this.accessToken = tokens.access_token;
-    this.refreshToken = tokens.refresh_token;
     this.expiresAt = Date.now() + tokens.expires_in * 1000;
     this.notify();
   }
 
   clearTokens(): void {
-    const hadTokens = this.accessToken !== null || this.refreshToken !== null;
+    const hadTokens = this.accessToken !== null;
     this.accessToken = null;
-    this.refreshToken = null;
+    this.epoch += 1;
     this.expiresAt = null;
     if (hadTokens) {
       this.notify();

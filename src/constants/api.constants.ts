@@ -1,10 +1,10 @@
 export const API_ENDPOINTS = {
   AUTH: {
     OTP_REQUEST: '/auth/otp/request',
-    OTP_VERIFY: '/auth/otp/verify',
-    REGISTER: '/auth/register',
-    LOGOUT: '/auth/logout',
-    REFRESH: '/auth/refresh',
+    OTP_VERIFY: '/auth/session/otp/verify',
+    REGISTER: '/auth/session/register',
+    LOGOUT: '/auth/session/logout',
+    REFRESH: '/auth/session/refresh',
   },
   USERS: {
     ME: '/users/me',

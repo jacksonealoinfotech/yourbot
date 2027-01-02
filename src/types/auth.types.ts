@@ -13,11 +13,10 @@ export interface AuthUser {
   updated_at: string;
 }
 
-/** `TokenResponse` (`POST /auth/otp/verify`, `POST /auth/refresh`). */
+/** `TokenResponse` (`POST /auth/session/otp/verify`, `POST /auth/session/refresh`). */
 export interface TokenResponse {
   access_token: string;
-  refresh_token: string;
-  token_type?: string;
+  token_type: string;
   /** Access token lifetime in seconds. */
   expires_in: number;
 }
@@ -32,7 +31,7 @@ export interface OtpRequest {
   email: string;
 }
 
-/** `OTPRequestedResponse`: the same whether or not the email has an account. */
+/** `OTPRequestedResponse`: sent after a successful request. */
 export interface OtpRequestedResponse {
   message: string;
   /** How long the code works, in seconds. */
@@ -52,15 +51,10 @@ export interface RegisterRequest {
   full_name: string;
 }
 
-/** `POST /auth/register` 201 body. */
+/** `POST /auth/session/register` 201 body. */
 export interface RegisterResponse {
   user: AuthUser;
   tokens: TokenResponse;
-}
-
-/** `RefreshTokenRequest` (`/auth/refresh`, `/auth/logout`). */
-export interface RefreshTokenRequest {
-  refresh_token: string;
 }
 
 /** `UserUpdate` (`PATCH /users/me`). */

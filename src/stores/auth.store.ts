@@ -11,6 +11,7 @@ interface AuthState {
   status: AuthStatus;
   setInitializing: () => void;
   setSession: (session: AuthSession) => void;
+  restoreUser: (user: AuthUser) => void;
   setUser: (user: AuthUser) => void;
   clearSession: () => void;
 }
@@ -31,6 +32,9 @@ export const useAuthStore = create<AuthState>((set) => ({
     });
   },
 
+  restoreUser: (user) => {
+    if (tokenService.hasSession()) set({ user, status: 'authenticated' });
+  },
   setUser: (user) => {
     set({ user });
   },

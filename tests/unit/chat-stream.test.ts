@@ -15,7 +15,7 @@ const url = `${baseUrl}${API_ENDPOINTS.CHAT.STREAM(WEBSITE)}`;
 
 describe('streamChat', () => {
   beforeEach(() => {
-    tokenService.setTokens(mockTokens({ access_token: 'access-1', refresh_token: 'refresh-1' }));
+    tokenService.setTokens(mockTokens({ access_token: 'access-1' }));
   });
 
   it('streams deltas, then returns the final answer, which may differ from the deltas', async () => {
@@ -113,7 +113,7 @@ describe('streamChat', () => {
         }
         return sseResponse([sseFrame('final', chatResponse()), sseFrame('done', {})]);
       }),
-      http.post(`${baseUrl}${API_ENDPOINTS.AUTH.REFRESH}`, () =>
+      http.post(`${window.location.origin}/api/v1${API_ENDPOINTS.AUTH.REFRESH}`, () =>
         HttpResponse.json(mockTokens({ access_token: 'access-2' })),
       ),
     );

@@ -1,24 +1,79 @@
 import { type ReactNode, useEffect } from 'react';
-import { Toaster } from 'sonner';
+import { toast, Toaster } from 'sonner';
 
 import { QueryProvider } from '@/app/providers/QueryProvider';
 import { RealtimeProvider } from '@/app/providers/RealtimeProvider';
 import { ThemeProvider } from '@/app/providers/ThemeProvider';
 import { ErrorBoundary } from '@/components/feedback/ErrorBoundary';
-import { registerSessionExpiredHandler } from '@/lib/axios';
+import { authApi } from '@/features/auth/api/auth.api';
+import { reportLogoutFailure } from '@/features/auth/hooks/useAuth';
+import { endSession, registerSessionExpiredHandler, retryRefresh } from '@/lib/axios';
 import { queryClient } from '@/lib/query-client';
+import { logoutKey, logoutPending } from '@/lib/session';
 import { notify } from '@/services/notification.service';
+import { tokenService } from '@/services/token.service';
 import { useAuthStore } from '@/stores/auth.store';
 import { resolveThemeMode, useThemeMode } from '@/stores/theme.store';
+import { normalizeApiError } from '@/utils/error.utils';
 
 export interface AppProvidersProps {
   children: ReactNode;
 }
 
-/**
- * Tokens live in memory only, so a fresh page load never has a session to restore: the user starts
- * signed out. Also wires session expiry (a rejected refresh token) to a clean sign-out.
- */
+function offerRetry(error: unknown, retry: () => void) {
+  const issue = normalizeApiError(error);
+  toast.error(
+    issue.status === 403
+      ? 'Session blocked. Check the frontend origin and CSRF configuration.'
+      : 'Unable to restore your session',
+    {
+      id: 'session-retry',
+      description: issue.message,
+      duration: Infinity,
+      closeButton: false,
+      dismissible: false,
+      action: {
+        label: 'Retry',
+        onClick: (event) => {
+          event.preventDefault();
+          retry();
+        },
+      },
+    },
+  );
+}
+
+let restoration: Promise<void> | undefined;
+function restore() {
+  restoration ??= hydrateSession().finally(() => {
+    restoration = undefined;
+  });
+  return restoration;
+}
+
+async function hydrateSession() {
+  const store = useAuthStore.getState();
+  store.setInitializing();
+  const generation = tokenService.generation;
+  try {
+    if (logoutPending()) {
+      await authApi.logout().catch(reportLogoutFailure);
+      return;
+    }
+    await retryRefresh();
+    const user = await authApi.getCurrentUser();
+    if (generation === tokenService.generation && !logoutPending()) {
+      toast.dismiss('session-retry');
+      store.restoreUser(user);
+    }
+  } catch (error) {
+    if (generation === tokenService.generation)
+      offerRetry(error, () => {
+        void restore();
+      });
+  }
+}
+
 function AuthSessionInitializer({ children }: { children: ReactNode }) {
   const clearSession = useAuthStore((state) => state.clearSession);
 
@@ -27,7 +82,8 @@ function AuthSessionInitializer({ children }: { children: ReactNode }) {
       const wasAuthenticated = useAuthStore.getState().status === 'authenticated';
       clearSession();
       queryClient.clear();
-      if (!wasAuthenticated) {
+      toast.dismiss('session-retry');
+      if (!wasAuthenticated || reason === 'logout') {
         return;
       }
       if (reason === 'account_disabled') {
@@ -40,11 +96,29 @@ function AuthSessionInitializer({ children }: { children: ReactNode }) {
       }
     });
 
-    if (useAuthStore.getState().status === 'idle') {
-      clearSession();
-    }
-
-    return unregister;
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === logoutKey && event.newValue) endSession('logout');
+    };
+    const onFailure = (event: Event) => {
+      if (useAuthStore.getState().status !== 'authenticated') return;
+      offerRetry((event as CustomEvent<unknown>).detail, () => {
+        void retryRefresh()
+          .then(() => {
+            toast.dismiss('session-retry');
+            return queryClient.invalidateQueries();
+          })
+          .catch(() => undefined);
+      });
+    };
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('session-refresh-failed', onFailure);
+    // Synchronous idle -> initializing transition also guards StrictMode's second effect.
+    if (useAuthStore.getState().status === 'idle') void restore();
+    return () => {
+      unregister();
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('session-refresh-failed', onFailure);
+    };
   }, [clearSession]);
 
   return <>{children}</>;

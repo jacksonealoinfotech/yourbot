@@ -18,7 +18,7 @@ function setup(overrides: Partial<RealtimeClientOptions> = {}) {
   const options = {
     url: URL,
     getToken: vi.fn(() => Promise.resolve<string | null>(token)),
-    refreshToken: vi.fn(() => {
+    refreshAccessToken: vi.fn(() => {
       token = 'access-refreshed';
       return Promise.resolve(token);
     }),
@@ -167,7 +167,7 @@ describe('RealtimeClient', () => {
     env.latest().serverClose(4401);
     await vi.advanceTimersByTimeAsync(1000);
 
-    expect(env.options.refreshToken).toHaveBeenCalledTimes(1);
+    expect(env.options.refreshAccessToken).toHaveBeenCalledTimes(1);
     const socket = env.latest();
     expect(env.sockets).toHaveLength(2);
     socket.open();
@@ -176,14 +176,14 @@ describe('RealtimeClient', () => {
   });
 
   it('keeps retrying when the refresh fails on the network', async () => {
-    const refreshToken = vi.fn(() => Promise.reject(new Error('offline')));
-    const env = setup({ refreshToken });
+    const refreshAccessToken = vi.fn(() => Promise.reject(new Error('offline')));
+    const env = setup({ refreshAccessToken });
     env.client.start();
     await connect(env);
 
     env.latest().serverClose(4401);
     await vi.advanceTimersByTimeAsync(1000);
-    expect(refreshToken).toHaveBeenCalledTimes(1);
+    expect(refreshAccessToken).toHaveBeenCalledTimes(1);
     expect(env.sockets).toHaveLength(1);
     expect(env.client.getStatus()).toBe('reconnecting');
 

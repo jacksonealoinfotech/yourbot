@@ -44,7 +44,7 @@ describe('LoginPage', () => {
     expect(await screen.findByText(/enter a valid email address/i)).toBeInTheDocument();
   });
 
-  it('signs in with the emailed code and keeps both tokens in memory', async () => {
+  it('signs in with the emailed code and keeps the access token in memory', async () => {
     const user = await openCodeStep();
     const code = screen.getByLabelText(/^code/i);
     expect(code).toHaveFocus();
@@ -59,11 +59,23 @@ describe('LoginPage', () => {
     });
     expect(useAuthStore.getState().user?.full_name).toBe('Taylor Owner');
     expect(tokenService.getAccessToken()).toMatch(/^access-/);
-    expect(tokenService.getRefreshToken()).toMatch(/^refresh-/);
     expect(window.localStorage.length).toBe(0);
     expect(window.sessionStorage.length).toBe(0);
   });
 
+  it('keeps the email step and backend message for unknown accounts', async () => {
+    server.use(
+      http.post(`${baseUrl}${API_ENDPOINTS.AUTH.OTP_REQUEST}`, () =>
+        errorEnvelope(404, 'NOT_FOUND', 'No account for this email.'),
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<LoginPage />);
+    await user.type(screen.getByLabelText(/email address/i), EMAIL);
+    await user.click(screen.getByRole('button', { name: /send code/i }));
+    expect(await screen.findByText('No account for this email.')).toBeVisible();
+    expect(screen.getByLabelText(/email address/i)).toHaveValue(EMAIL);
+  });
   it('asks for all six digits', async () => {
     const user = await openCodeStep();
     await user.type(screen.getByLabelText(/^code/i), '123');

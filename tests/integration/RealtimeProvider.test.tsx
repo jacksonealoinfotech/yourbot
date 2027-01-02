@@ -33,7 +33,7 @@ describe('RealtimeProvider', () => {
     act(() => {
       useAuthStore.getState().setSession({
         user: mockUser(),
-        tokens: mockTokens({ access_token: 'access-A', refresh_token: 'refresh-A' }),
+        tokens: mockTokens({ access_token: 'access-A' }),
       });
     });
   });

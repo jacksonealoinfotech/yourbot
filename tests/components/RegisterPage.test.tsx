@@ -7,7 +7,7 @@ import { API_ENDPOINTS, HTTP_STATUS } from '@/constants/api.constants';
 import { RegisterPage } from '@/features/auth/pages/RegisterPage';
 import { useAuthStore } from '@/stores/auth.store';
 
-import { baseUrl, errorEnvelope, mockTokens, mockUser } from '../mocks/handlers';
+import { errorEnvelope, mockTokens, mockUser } from '../mocks/handlers';
 import { server } from '../mocks/server';
 import { renderWithProviders } from '../utils/render';
 
@@ -25,13 +25,16 @@ describe('RegisterPage', () => {
   it('creates the account without a password and starts a session', async () => {
     const bodies: unknown[] = [];
     server.use(
-      http.post(`${baseUrl}${API_ENDPOINTS.AUTH.REGISTER}`, async ({ request }) => {
-        bodies.push(await request.json());
-        return HttpResponse.json(
-          { user: mockUser(), tokens: mockTokens() },
-          { status: HTTP_STATUS.CREATED },
-        );
-      }),
+      http.post(
+        `${window.location.origin}/api/v1${API_ENDPOINTS.AUTH.REGISTER}`,
+        async ({ request }) => {
+          bodies.push(await request.json());
+          return HttpResponse.json(
+            { user: mockUser(), tokens: mockTokens() },
+            { status: HTTP_STATUS.CREATED },
+          );
+        },
+      ),
     );
     const user = userEvent.setup();
     renderWithProviders(<RegisterPage />);
@@ -47,7 +50,7 @@ describe('RegisterPage', () => {
 
   it('shows an already-registered email on the email field', async () => {
     server.use(
-      http.post(`${baseUrl}${API_ENDPOINTS.AUTH.REGISTER}`, () =>
+      http.post(`${window.location.origin}/api/v1${API_ENDPOINTS.AUTH.REGISTER}`, () =>
         errorEnvelope(HTTP_STATUS.CONFLICT, 'RESOURCE_CONFLICT', 'Email is already registered.'),
       ),
     );
@@ -63,7 +66,7 @@ describe('RegisterPage', () => {
 
   it('maps VALIDATION_ERROR details onto the matching fields', async () => {
     server.use(
-      http.post(`${baseUrl}${API_ENDPOINTS.AUTH.REGISTER}`, () =>
+      http.post(`${window.location.origin}/api/v1${API_ENDPOINTS.AUTH.REGISTER}`, () =>
         errorEnvelope(HTTP_STATUS.UNPROCESSABLE_ENTITY, 'VALIDATION_ERROR', 'Invalid request', [
           { field: 'body.email', message: 'value is not a valid email address' },
         ]),

@@ -1,12 +1,14 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 
 import { ROUTES } from '@/constants/route.constants';
 import { authApi } from '@/features/auth/api/auth.api';
 import { notify } from '@/services/notification.service';
 import { useAuthStore } from '@/stores/auth.store';
 import type { OtpLoginRequest, OtpRequest, RegisterRequest } from '@/types';
+import { getSafeErrorMessage } from '@/utils/error.utils';
 
 export function useRequestOtpMutation() {
   return useMutation({
@@ -16,46 +18,59 @@ export function useRequestOtpMutation() {
 }
 
 export function useLoginMutation() {
-  const setSession = useAuthStore((state) => state.setSession);
+  const restoreUser = useAuthStore((state) => state.restoreUser);
 
   return useMutation({
     mutationFn: (credentials: OtpLoginRequest) => authApi.login(credentials),
     meta: { suppressErrorToast: true },
-    onSuccess: (session) => {
-      setSession(session);
-      notify.success(`Welcome back, ${session.user.full_name}`);
+    onSuccess: (user) => {
+      restoreUser(user);
+      notify.success(`Welcome back, ${user.full_name}`);
     },
   });
 }
 
 export function useRegisterMutation() {
-  const setSession = useAuthStore((state) => state.setSession);
+  const restoreUser = useAuthStore((state) => state.restoreUser);
 
   return useMutation({
     mutationFn: (payload: RegisterRequest) => authApi.register(payload),
     meta: { suppressErrorToast: true },
-    onSuccess: (session) => {
-      setSession(session);
+    onSuccess: (user) => {
+      restoreUser(user);
       notify.success('Account created successfully');
     },
   });
 }
 
 export function useLogout() {
-  const clearSession = useAuthStore((state) => state.clearSession);
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
 
   return useCallback(async () => {
+    const request = authApi.logout();
+    void navigate(ROUTES.LOGIN, { replace: true });
     try {
-      await authApi.logout();
-    } catch {
-      // The local session is cleared regardless; the refresh token expires on its own.
-    } finally {
-      clearSession();
-      queryClient.clear();
+      await request;
       notify.info('You have been signed out.');
-      void navigate(ROUTES.LOGIN, { replace: true });
+    } catch (error) {
+      reportLogoutFailure(error);
     }
-  }, [clearSession, navigate, queryClient]);
+  }, [navigate]);
+}
+
+function retryLogout() {
+  void authApi.logout().catch(reportLogoutFailure);
+}
+
+export function reportLogoutFailure(error: unknown) {
+  toast.error('Server sign-out failed', {
+    closeButton: false,
+    duration: Infinity,
+    dismissible: false,
+    description: getSafeErrorMessage(error),
+    action: {
+      label: 'Retry',
+      onClick: retryLogout,
+    },
+  });
 }

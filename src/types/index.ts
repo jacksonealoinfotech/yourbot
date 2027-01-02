@@ -14,7 +14,6 @@ export type {
   OtpLoginRequest,
   OtpRequest,
   OtpRequestedResponse,
-  RefreshTokenRequest,
   RegisterRequest,
   RegisterResponse,
   TokenResponse,

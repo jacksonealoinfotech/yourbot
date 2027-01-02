@@ -40,7 +40,7 @@ export function RealtimeProvider({ children, createSocket }: RealtimeProviderPro
     const client = new RealtimeClient({
       url: appConfig.api.realtimeUrl,
       getToken: getValidAccessToken,
-      refreshToken: refreshAccessToken,
+      refreshAccessToken,
       createSocket,
       onEvent: (message) => {
         realtimeEvents.emit(message);
